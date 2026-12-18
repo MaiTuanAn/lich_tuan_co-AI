@@ -35,12 +35,15 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
+    final isChen = provider.isChenBackground;
 
     return Container(
       width: 340,
       margin: const EdgeInsets.only(right: 12, bottom: 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isChen
+            ? const Color(0xFF0F172A).withValues(alpha: 0.65)
+            : (isDark ? const Color(0xFF1E293B) : Colors.white),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? Colors.white10 : const Color(0xFFCBD5E1),

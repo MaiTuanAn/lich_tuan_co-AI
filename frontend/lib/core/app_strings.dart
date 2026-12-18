@@ -31,6 +31,7 @@ class AppStrings {
     "Light Mode": "Chế độ sáng",
     "Dark Mode": "Chế độ tối",
     "System Default": "Theo hệ thống",
+    "Chen Background": "Nền Chen",
     "App Language": "Ngôn ngữ ứng dụng",
     "Date Format": "Định dạng ngày",
     "Use 24-Hour Time Format (14:00)": "Dùng định dạng giờ 24h (14:00)",

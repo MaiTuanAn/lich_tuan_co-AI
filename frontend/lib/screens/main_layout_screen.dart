@@ -26,10 +26,9 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
+    final isChen = provider.isChenBackground;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
-      body: Row(
+    final content = Row(
         children: [
           // 1. Thanh Taskbar dọc 68px bên trái
           const VerticalTaskbar(),
@@ -57,7 +56,26 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
             ),
           ),
         ],
-      ),
+      );
+
+    return Scaffold(
+      backgroundColor: isChen
+          ? Colors.black
+          : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9)),
+      body: isChen
+          ? Stack(
+              children: [
+                Positioned.fill(
+                  child: Image.asset('assets/images/chen_bg.png', fit: BoxFit.cover),
+                ),
+                // Lớp phủ tối nhẹ để chữ và lịch vẫn rõ
+                Positioned.fill(
+                  child: ColoredBox(color: Colors.black.withValues(alpha: 0.35)),
+                ),
+                content,
+              ],
+            )
+          : content,
     );
   }
 }

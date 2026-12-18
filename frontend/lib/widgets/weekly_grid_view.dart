@@ -14,6 +14,7 @@ class WeeklyGridView extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
+    final isChen = provider.isChenBackground;
 
     if (provider.isLoading) {
       return const Center(child: CircularProgressIndicator());
@@ -22,7 +23,9 @@ class WeeklyGridView extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+        color: isChen
+            ? const Color(0xFF0F172A).withValues(alpha: 0.55)
+            : (isDark ? const Color(0xFF1E293B) : Colors.white),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? Colors.white10 : const Color(0xFFCBD5E1),
@@ -35,11 +38,14 @@ class WeeklyGridView extends StatelessWidget {
           view: CalendarView.week,
           firstDayOfWeek: 1, // Thứ 2 đầu tuần
           headerHeight: 0,
+          backgroundColor: isChen ? Colors.transparent : null,
           cellBorderColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
           todayHighlightColor: Colors.redAccent,
           showCurrentTimeIndicator: true,
           viewHeaderStyle: ViewHeaderStyle(
-            backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
+            backgroundColor: isChen
+                ? Colors.black.withValues(alpha: 0.35)
+                : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
             dayTextStyle: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,

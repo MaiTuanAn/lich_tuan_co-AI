@@ -173,22 +173,23 @@ class _SettingsModalState extends State<SettingsModal> {
             _themeCard(
               title: tr('Light Mode'),
               icon: Icons.wb_sunny_outlined,
-              selected: provider.themeMode == ThemeMode.light,
+              selected: provider.themeMode == ThemeMode.light && !provider.isChenBackground,
               onTap: () => provider.setThemeMode(ThemeMode.light),
             ),
             const SizedBox(width: 12),
             _themeCard(
               title: tr('Dark Mode'),
               icon: Icons.nightlight_round,
-              selected: provider.themeMode == ThemeMode.dark,
+              selected: provider.themeMode == ThemeMode.dark && !provider.isChenBackground,
               onTap: () => provider.setThemeMode(ThemeMode.dark),
             ),
             const SizedBox(width: 12),
             _themeCard(
-              title: tr('System Default'),
-              icon: Icons.brightness_medium,
-              selected: provider.themeMode == ThemeMode.system,
-              onTap: () => provider.setThemeMode(ThemeMode.system),
+              title: tr('Chen Background'),
+              icon: Icons.image_outlined,
+              selected: provider.isChenBackground,
+              onTap: () => provider.setChenBackground(),
+              previewAsset: 'assets/images/chen_bg.png',
             ),
           ],
         ),
@@ -241,6 +242,7 @@ class _SettingsModalState extends State<SettingsModal> {
     required IconData icon,
     required bool selected,
     required VoidCallback onTap,
+    String? previewAsset,
   }) {
     return Expanded(
       child: InkWell(
@@ -257,7 +259,13 @@ class _SettingsModalState extends State<SettingsModal> {
           ),
           child: Column(
             children: [
-              Icon(icon, size: 26),
+              if (previewAsset != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: Image.asset(previewAsset, width: 56, height: 28, fit: BoxFit.cover),
+                )
+              else
+                Icon(icon, size: 26),
               const SizedBox(height: 6),
               Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
             ],
