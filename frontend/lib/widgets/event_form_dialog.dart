@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/event_model.dart';
@@ -70,7 +71,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
 
   Future<void> _save() async {
     if (_titleCtrl.text.trim().isEmpty) {
-      setState(() => _errorMsg = 'Vui lòng nhập tiêu đề sự kiện!');
+      setState(() => _errorMsg = tr('Vui lòng nhập tiêu đề sự kiện!'));
       return;
     }
     setState(() {
@@ -113,7 +114,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(
-        isEditing ? 'Chỉnh sửa Sự kiện' : 'Tạo Sự kiện Mới',
+        isEditing ? tr('Chỉnh sửa Sự kiện') : tr('Tạo Sự kiện Mới'),
         style: const TextStyle(fontWeight: FontWeight.bold),
       ),
       content: SizedBox(
@@ -146,8 +147,8 @@ class _EventFormDialogState extends State<EventFormDialog> {
                 ),
               TextField(
                 controller: _titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Tên sự kiện *',
+                decoration: InputDecoration(
+                  labelText: tr('Tên sự kiện *'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -156,8 +157,8 @@ class _EventFormDialogState extends State<EventFormDialog> {
                 initialValue: categories.any((c) => c.name == _category)
                     ? _category
                     : categories.first.name,
-                decoration: const InputDecoration(
-                  labelText: 'Danh mục',
+                decoration: InputDecoration(
+                  labelText: tr('Danh mục'),
                   border: OutlineInputBorder(),
                 ),
                 items: categories
@@ -171,7 +172,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
                   borderRadius: BorderRadius.circular(8),
                   side: const BorderSide(color: Colors.grey),
                 ),
-                title: Text('Bắt đầu: ${DateFormat('dd/MM/yyyy HH:mm').format(_start)}'),
+                title: Text('${tr('Bắt đầu')}: ${DateFormat('dd/MM/yyyy HH:mm').format(_start)}'),
                 trailing: const Icon(Icons.access_time),
                 onTap: () => _pickDateTime(true),
               ),
@@ -181,7 +182,7 @@ class _EventFormDialogState extends State<EventFormDialog> {
                   borderRadius: BorderRadius.circular(8),
                   side: const BorderSide(color: Colors.grey),
                 ),
-                title: Text('Kết thúc: ${DateFormat('dd/MM/yyyy HH:mm').format(_end)}'),
+                title: Text('${tr('Kết thúc')}: ${DateFormat('dd/MM/yyyy HH:mm').format(_end)}'),
                 trailing: const Icon(Icons.access_time),
                 onTap: () => _pickDateTime(false),
               ),
@@ -189,8 +190,8 @@ class _EventFormDialogState extends State<EventFormDialog> {
               TextField(
                 controller: _descCtrl,
                 maxLines: 2,
-                decoration: const InputDecoration(
-                  labelText: 'Ghi chú / Link họp',
+                decoration: InputDecoration(
+                  labelText: tr('Ghi chú / Link họp'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -206,15 +207,15 @@ class _EventFormDialogState extends State<EventFormDialog> {
               if (context.mounted) Navigator.pop(context);
             },
             icon: const Icon(Icons.delete_outline, color: Colors.red),
-            label: const Text('Xóa', style: TextStyle(color: Colors.red)),
+            label: Text(tr('Xóa'), style: TextStyle(color: Colors.red)),
           ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: _submitting ? null : _save,
-          child: Text(isEditing ? 'Lưu thay đổi' : 'Tạo sự kiện'),
+          child: Text(isEditing ? tr('Lưu thay đổi') : tr('Tạo sự kiện')),
         ),
       ],
     );

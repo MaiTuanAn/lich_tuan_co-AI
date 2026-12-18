@@ -105,6 +105,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.9"
+  cupertino_ui:
+    dependency: transitive
+    description:
+      name: cupertino_ui
+      sha256: "97e193a476a8aae209594f9378dfffe4912ab9a4fe9616a8caacdcb788a8133f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.1.8"
   dart_jsonwebtoken:
     dependency: transitive
     description:
@@ -151,7 +159,7 @@ packages:
     source: hosted
     version: "6.0.0"
   flutter_localizations:
-    dependency: transitive
+    dependency: "direct main"
     description: flutter
     source: sdk
     version: "0.0.0"
@@ -285,6 +293,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.13.0"
+  material_ui:
+    dependency: transitive
+    description:
+      name: material_ui
+      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.14.0"
   meta:
     dependency: transitive
     description:
@@ -542,10 +558,10 @@ packages:
     dependency: transitive
     description:
       name: syncfusion_flutter_core
-      sha256: "8134debe4523ef329e4e62f9167d1853b2af4779219e7bb1dc03cf3a26ac571f"
+      sha256: "729dae30962f9fe83711d6dbd270281876fa90cc2df1f6ec3218279599e22aec"
       url: "https://pub.dev"
     source: hosted
-    version: "35.1.43"
+    version: "35.2.17"
   syncfusion_flutter_datepicker:
     dependency: transitive
     description:
@@ -555,13 +571,13 @@ packages:
     source: hosted
     version: "35.1.43"
   syncfusion_localizations:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: syncfusion_localizations
-      sha256: "8132895833eea10443a8cba5d62958e72f689ae8ee2067d9c81bbbed93db3970"
+      sha256: c97bb556d1903f8db7a7a37b87cfb5e7b298af0e5736f67626a0c3312bbcf583
       url: "https://pub.dev"
     source: hosted
-    version: "35.1.43"
+    version: "35.2.17"
   term_glyph:
     dependency: transitive
     description:
@@ -716,4 +732,4 @@ packages:
     version: "2.1.1"
 sdks:
   dart: ">=3.13.7 <4.0.0"
-  flutter: ">=3.44.0"
+  flutter: ">=3.47.0"

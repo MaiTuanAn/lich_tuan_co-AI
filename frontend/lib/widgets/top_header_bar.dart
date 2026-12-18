@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../providers/calendar_provider.dart';
@@ -11,7 +12,8 @@ class TopHeaderBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
-    final monthTitle = DateFormat('MMMM yyyy').format(provider.focusedDate);
+    final monthTitle = toBeginningOfSentenceCase(
+        DateFormat('MMMM yyyy', AppStrings.lang).format(provider.focusedDate));
 
     return Container(
       height: 62,
@@ -33,12 +35,12 @@ class TopHeaderBar extends StatelessWidget {
           const SizedBox(width: 12),
           IconButton(
             icon: const Icon(Icons.chevron_left, size: 22),
-            tooltip: 'Tuần trước',
+            tooltip: tr('Tuần trước'),
             onPressed: provider.goToPreviousWeek,
           ),
           IconButton(
             icon: const Icon(Icons.chevron_right, size: 22),
-            tooltip: 'Tuần sau',
+            tooltip: tr('Tuần sau'),
             onPressed: provider.goToNextWeek,
           ),
 
@@ -58,7 +60,7 @@ class TopHeaderBar extends StatelessWidget {
                   Icon(Icons.sync, size: 15, color: isDark ? Colors.tealAccent : Colors.teal.shade700),
                   const SizedBox(width: 6),
                   Text(
-                    'Syncing with cloud',
+                    tr('Syncing with cloud'),
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
@@ -90,7 +92,7 @@ class TopHeaderBar extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                   ),
-                  child: const Text('Đăng nhập', style: TextStyle(fontWeight: FontWeight.w600)),
+                  child: Text(tr('Đăng nhập'), style: TextStyle(fontWeight: FontWeight.w600)),
                 ),
                 const SizedBox(width: 10),
 
@@ -99,8 +101,8 @@ class TopHeaderBar extends StatelessWidget {
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: const Text(
-                          'Đang dùng Chế độ Khách (Dữ liệu lưu trên máy này)',
+                        content: Text(
+                          tr('Đang dùng Chế độ Khách (Dữ liệu lưu trên máy này)'),
                           textAlign: TextAlign.center,
                         ),
                         behavior: SnackBarBehavior.floating,
@@ -111,7 +113,7 @@ class TopHeaderBar extends StatelessWidget {
                     );
                   },
                   icon: const Icon(Icons.check_circle, size: 16, color: Color(0xFF16A34A)),
-                  label: const Text('Khách'),
+                  label: Text(tr('Khách')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: isDark ? Colors.white : const Color(0xFF1E293B),
                     side: const BorderSide(color: Color(0xFF60A5FA), width: 1.5),

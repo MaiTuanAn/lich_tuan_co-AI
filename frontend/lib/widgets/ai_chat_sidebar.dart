@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../models/ai_suggestion_model.dart';
@@ -25,7 +26,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
   ];
 
   String _formatRange(DateTime s, DateTime e) {
-    final day = '${_weekdays[s.weekday - 1]}, ${DateFormat('dd/MM').format(s)}';
+    final day = '${tr(_weekdays[s.weekday - 1])}, ${DateFormat('dd/MM').format(s)}';
     final time = DateFormat('HH:mm');
     return '$day · ${time.format(s)} – ${time.format(e)}';
   }
@@ -55,7 +56,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
                 const Icon(Icons.auto_awesome, color: Colors.indigoAccent, size: 20),
                 const SizedBox(width: 8),
                 Text(
-                  'AI Assistant',
+                  tr('AI Assistant'),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -65,7 +66,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.close, size: 20),
-                  tooltip: 'Ẩn khung chat AI',
+                  tooltip: tr('Ẩn khung chat AI'),
                   onPressed: provider.toggleChatSidebar,
                 ),
               ],
@@ -92,7 +93,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
                         ),
                         const SizedBox(width: 10),
                         Text(
-                          'Đang tìm khung giờ phù hợp...',
+                          tr('Đang tìm khung giờ phù hợp...'),
                           style: TextStyle(
                             fontSize: 12.5,
                             color: isDark ? Colors.white70 : Colors.black54,
@@ -122,7 +123,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Text(
-                        msg['text'] as String,
+                        tr(msg['text'] as String),
                         style: TextStyle(
                           color: isUser
                               ? Colors.white
@@ -162,7 +163,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
                             const SizedBox(height: 12),
                             FilledButton(
                               onPressed: () => provider.acceptAiSuggestion(msg, s),
-                              child: const Text('Schedule'),
+                              child: Text(tr('Schedule')),
                             ),
                           ],
                         ),
@@ -173,7 +174,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
                         padding: const EdgeInsets.only(bottom: 14),
                         child: TextButton(
                           onPressed: () => provider.dismissAiSuggestions(msg),
-                          child: const Text('Cancel'),
+                          child: Text(tr('Cancel')),
                         ),
                       ),
                   ],
@@ -189,7 +190,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
               controller: _controller,
               onSubmitted: (_) => _send(provider),
               decoration: InputDecoration(
-                hintText: 'Ask AI assistant...',
+                hintText: tr('Ask AI assistant...'),
                 filled: true,
                 fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
                 suffixIcon: Row(

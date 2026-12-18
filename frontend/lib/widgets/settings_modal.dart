@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import 'package:provider/provider.dart';
 import '../providers/calendar_provider.dart';
 
@@ -46,8 +47,8 @@ class _SettingsModalState extends State<SettingsModal> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Settings',
+                  Text(
+                    tr('Settings'),
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 20),
@@ -68,7 +69,7 @@ class _SettingsModalState extends State<SettingsModal> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            _tabs[index],
+                            tr(_tabs[index]),
                             style: TextStyle(
                               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                               color: isSelected
@@ -96,7 +97,7 @@ class _SettingsModalState extends State<SettingsModal> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${_tabs[_selectedTabIndex]} Settings',
+                          tr('{tab} Settings').replaceAll('{tab}', tr(_tabs[_selectedTabIndex])),
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                         ),
                         IconButton(
@@ -120,7 +121,7 @@ class _SettingsModalState extends State<SettingsModal> {
                       children: [
                         TextButton(
                           onPressed: () => Navigator.pop(context),
-                          child: const Text('Cancel'),
+                          child: Text(tr('Cancel')),
                         ),
                         const SizedBox(width: 12),
                         FilledButton(
@@ -132,7 +133,7 @@ class _SettingsModalState extends State<SettingsModal> {
                             backgroundColor: const Color(0xFF1E3A8A),
                             foregroundColor: Colors.white,
                           ),
-                          child: const Text('Save Changes'),
+                          child: Text(tr('Save Changes')),
                         ),
                       ],
                     ),
@@ -165,26 +166,26 @@ class _SettingsModalState extends State<SettingsModal> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Application Theme', style: TextStyle(fontWeight: FontWeight.w600)),
+        Text(tr('Application Theme'), style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         Row(
           children: [
             _themeCard(
-              title: 'Light Mode',
+              title: tr('Light Mode'),
               icon: Icons.wb_sunny_outlined,
               selected: provider.themeMode == ThemeMode.light,
               onTap: () => provider.setThemeMode(ThemeMode.light),
             ),
             const SizedBox(width: 12),
             _themeCard(
-              title: 'Dark Mode',
+              title: tr('Dark Mode'),
               icon: Icons.nightlight_round,
               selected: provider.themeMode == ThemeMode.dark,
               onTap: () => provider.setThemeMode(ThemeMode.dark),
             ),
             const SizedBox(width: 12),
             _themeCard(
-              title: 'System Default',
+              title: tr('System Default'),
               icon: Icons.brightness_medium,
               selected: provider.themeMode == ThemeMode.system,
               onTap: () => provider.setThemeMode(ThemeMode.system),
@@ -195,7 +196,7 @@ class _SettingsModalState extends State<SettingsModal> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('App Language'),
+            Text(tr('App Language')),
             DropdownButton<String>(
               value: provider.appLanguage,
               items: ['Tiếng Việt', 'English']
@@ -208,7 +209,7 @@ class _SettingsModalState extends State<SettingsModal> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Date Format'),
+            Text(tr('Date Format')),
             DropdownButton<String>(
               value: provider.dateFormat,
               items: ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD']
@@ -221,13 +222,13 @@ class _SettingsModalState extends State<SettingsModal> {
         const SizedBox(height: 8),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Use 24-Hour Time Format (14:00)'),
+          title: Text(tr('Use 24-Hour Time Format (14:00)')),
           value: provider.use24HourFormat,
           onChanged: (v) => setState(() => provider.use24HourFormat = v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Start App on System Boot'),
+          title: Text(tr('Start App on System Boot')),
           value: provider.startOnBoot,
           onChanged: (v) => setState(() => provider.startOnBoot = v),
         ),
@@ -272,21 +273,21 @@ class _SettingsModalState extends State<SettingsModal> {
       children: [
         DropdownButtonFormField<String>(
           initialValue: provider.defaultViewName,
-          decoration: const InputDecoration(labelText: 'Default View', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: tr('Default View'), border: OutlineInputBorder()),
           items: ['Week', 'Day', 'Month'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
           onChanged: (v) => setState(() => provider.defaultViewName = v!),
         ),
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
           initialValue: provider.startDayOfWeek,
-          decoration: const InputDecoration(labelText: 'Start Day of Week', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: tr('Start Day of Week'), border: OutlineInputBorder()),
           items: ['Monday', 'Sunday'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
           onChanged: (v) => setState(() => provider.startDayOfWeek = v!),
         ),
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
           initialValue: provider.timezone,
-          decoration: const InputDecoration(labelText: 'Timezone', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: tr('Timezone'), border: OutlineInputBorder()),
           items: ['Asia/Ho_Chi_Minh (GMT+7)', 'UTC (GMT+0)']
               .map((e) => DropdownMenuItem(value: e, child: Text(e)))
               .toList(),
@@ -295,7 +296,7 @@ class _SettingsModalState extends State<SettingsModal> {
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
           initialValue: provider.defaultDuration,
-          decoration: const InputDecoration(labelText: 'Default Event Duration', border: OutlineInputBorder()),
+          decoration: InputDecoration(labelText: tr('Default Event Duration'), border: OutlineInputBorder()),
           items: ['30 mins', '60 mins', '90 mins']
               .map((e) => DropdownMenuItem(value: e, child: Text(e)))
               .toList(),
@@ -322,12 +323,12 @@ class _SettingsModalState extends State<SettingsModal> {
                 children: [
                   const Icon(Icons.radio_button_checked, color: Colors.indigo),
                   const SizedBox(width: 8),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('System Managed (Default)', style: TextStyle(fontWeight: FontWeight.bold)),
-                        Text('Connected securely via Backend Server', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                        Text(tr('System Managed (Default)'), style: TextStyle(fontWeight: FontWeight.bold)),
+                        Text(tr('Connected securely via Backend Server'), style: TextStyle(fontSize: 12, color: Colors.grey)),
                       ],
                     ),
                   ),
@@ -337,14 +338,14 @@ class _SettingsModalState extends State<SettingsModal> {
                       color: Colors.green.shade100,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text('Active', style: TextStyle(color: Colors.green.shade800, fontSize: 12, fontWeight: FontWeight.bold)),
+                    child: Text(tr('Active'), style: TextStyle(color: Colors.green.shade800, fontSize: 12, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
               const Divider(),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Use Custom API Key (BYOK - Advanced)', style: TextStyle(fontSize: 13.5)),
+                title: Text(tr('Use Custom API Key (BYOK - Advanced)'), style: TextStyle(fontSize: 13.5)),
                 value: provider.useCustomApiKey,
                 onChanged: (v) => setState(() => provider.useCustomApiKey = v),
               ),
@@ -354,13 +355,13 @@ class _SettingsModalState extends State<SettingsModal> {
         const SizedBox(height: 12),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Conflict Auto-Resolution'),
+          title: Text(tr('Conflict Auto-Resolution')),
           value: provider.conflictAutoResolution,
           onChanged: (v) => setState(() => provider.conflictAutoResolution = v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Smart Free Slot Suggestions'),
+          title: Text(tr('Smart Free Slot Suggestions')),
           value: provider.smartSlotSuggestions,
           onChanged: (v) => setState(() => provider.smartSlotSuggestions = v),
         ),
@@ -374,26 +375,26 @@ class _SettingsModalState extends State<SettingsModal> {
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Desktop Push Notifications'),
+          title: Text(tr('Desktop Push Notifications')),
           value: provider.desktopPushNoti,
           onChanged: (v) => setState(() => provider.desktopPushNoti = v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Sound Alerts'),
+          title: Text(tr('Sound Alerts')),
           value: provider.soundAlerts,
           onChanged: (v) => setState(() => provider.soundAlerts = v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Daily Morning Briefing (07:30 AM)'),
+          title: Text(tr('Daily Morning Briefing (07:30 AM)')),
           value: provider.dailyBriefing,
           onChanged: (v) => setState(() => provider.dailyBriefing = v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Conflict Alerts'),
-          subtitle: const Text('Instant alert when overlapping schedules detected'),
+          title: Text(tr('Conflict Alerts')),
+          subtitle: Text(tr('Instant alert when overlapping schedules detected')),
           value: provider.conflictAlerts,
           onChanged: (v) => setState(() => provider.conflictAlerts = v),
         ),

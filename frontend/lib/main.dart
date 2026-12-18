@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:syncfusion_localizations/syncfusion_localizations.dart';
+import 'core/app_config.dart';
 import 'providers/calendar_provider.dart';
 import 'screens/main_layout_screen.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import 'core/app_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
     url: AppConfig.supabaseUrl,
-    publishableKey: AppConfig.supabaseAnonKey,
+    publishableKey: AppConfig.supabasePublishableKey,
   );
-  await _testSupabase(); // tạm thời, test xong thì xóa
+
+  await initializeDateFormatting(); // nạp dữ liệu ngày tháng cho vi và en
 
   runApp(
     ChangeNotifierProvider(
@@ -21,33 +25,26 @@ Future<void> main() async {
   );
 }
 
-Future<void> _testSupabase() async {
-  final client = Supabase.instance.client;
-  try {
-    if (client.auth.currentSession == null) {
-      await client.auth.signInAnonymously();
-    }
-    final user = client.auth.currentUser;
-    debugPrint('✅ Auth OK - user: ${user?.id} (ẩn danh: ${user?.isAnonymous})');
-
-    final cats = await client.from('categories').select('name, color');
-    debugPrint('✅ Database OK - ${cats.length} danh mục: $cats');
-  } catch (e) {
-    debugPrint('❌ Supabase lỗi: $e');
-  }
-}
-
 class SchedulAIApp extends StatelessWidget {
   const SchedulAIApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     final themeMode = context.select<CalendarProvider, ThemeMode>((p) => p.themeMode);
+    final locale = context.select<CalendarProvider, Locale>((p) => p.locale);
 
     return MaterialApp(
       title: 'Chân Đèn 16 - Quản lý Lịch tuần',
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
+      locale: locale,
+      supportedLocales: const [Locale('vi'), Locale('en')],
+      localizationsDelegates: [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        SfGlobalLocalizations.delegate, // chữ trong lịch Syncfusion (T2, T3...)
+      ],
       theme: ThemeData(
         brightness: Brightness.light,
         colorScheme: ColorScheme.fromSeed(

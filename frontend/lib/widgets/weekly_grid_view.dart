@@ -52,8 +52,8 @@ class WeeklyGridView extends StatelessWidget {
             ),
           ),
           timeSlotViewSettings: TimeSlotViewSettings(
-            startHour: 7,
-            endHour: 21,
+            startHour: 0,
+            endHour: 24,
             timeIntervalHeight: 62,
             timeFormat: provider.use24HourFormat ? 'HH:mm' : 'hh a',
             timeTextStyle: TextStyle(

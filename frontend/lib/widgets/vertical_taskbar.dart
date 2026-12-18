@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import 'package:provider/provider.dart';
 import '../providers/calendar_provider.dart';
 import 'auth_account_dialogs.dart';
@@ -54,7 +55,7 @@ class VerticalTaskbar extends StatelessWidget {
                           provider.goToToday();
                           Navigator.pop(ctx);
                         },
-                        child: const Text('Go to Today', style: TextStyle(fontWeight: FontWeight.bold)),
+                        child: Text(tr('Go to Today'), style: TextStyle(fontWeight: FontWeight.bold)),
                       ),
                     ),
                   ],
@@ -98,7 +99,7 @@ class VerticalTaskbar extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Categories & Calendars',
+                          tr('Categories & Calendars'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -111,8 +112,8 @@ class VerticalTaskbar extends StatelessWidget {
                           children: [
                             InkWell(
                               onTap: provider.selectAllCategories,
-                              child: const Text(
-                                'Select All',
+                              child: Text(
+                                tr('Select All'),
                                 style: TextStyle(
                                   fontSize: 13,
                                   decoration: TextDecoration.underline,
@@ -128,8 +129,8 @@ class VerticalTaskbar extends StatelessWidget {
                                   builder: (_) => const CreateCategoryDialog(),
                                 );
                               },
-                              child: const Text(
-                                'Add New Category (+)',
+                              child: Text(
+                                tr('Add New Category (+)'),
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -165,7 +166,7 @@ class VerticalTaskbar extends StatelessWidget {
                                         ),
                                       ),
                                       Text(
-                                        '$count events',
+                                        '$count ${tr('events')}',
                                         style: TextStyle(
                                           fontSize: 12,
                                           color: isDark ? Colors.white54 : Colors.black54,
@@ -211,7 +212,7 @@ class VerticalTaskbar extends StatelessWidget {
           // 1. Icon Lịch tháng trên cùng (Mini Calendar Popover)
           IconButton(
             icon: const Icon(Icons.calendar_today_rounded, size: 22),
-            tooltip: 'Chọn ngày tháng nhanh',
+            tooltip: tr('Chọn ngày tháng nhanh'),
             onPressed: () => _showMiniCalendarPopover(context, provider),
           ),
           const SizedBox(height: 14),
@@ -251,7 +252,7 @@ class VerticalTaskbar extends StatelessWidget {
           // 3. Icon Bộ lọc Danh mục (Luôn có ở cả Chế độ Khách & Đã đăng nhập)
           IconButton(
             icon: const Icon(Icons.tune_rounded, size: 24),
-            tooltip: 'Bộ lọc Danh mục & Nhãn màu',
+            tooltip: tr('Bộ lọc Danh mục & Nhãn màu'),
             onPressed: () => _showCategoriesFilterPopover(context),
           ),
           const SizedBox(height: 12),
@@ -310,7 +311,7 @@ class VerticalTaskbar extends StatelessWidget {
           // 6. Icon Cài đặt (Settings) ở dưới cùng
           IconButton(
             icon: const Icon(Icons.settings_outlined, size: 24),
-            tooltip: 'Cài đặt hệ thống',
+            tooltip: tr('Cài đặt hệ thống'),
             onPressed: () {
               showDialog(
                 context: context,

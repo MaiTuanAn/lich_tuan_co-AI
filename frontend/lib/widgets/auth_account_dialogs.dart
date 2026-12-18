@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_strings.dart';
 import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
 import '../providers/calendar_provider.dart';
@@ -15,23 +16,23 @@ class InputValidators {
 
   static String? validateEmail(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return 'Vui lòng nhập địa chỉ Email!';
+      return tr('Vui lòng nhập địa chỉ Email!');
     }
     if (!_emailRegex.hasMatch(value.trim())) {
-      return 'Email không đúng định dạng (VD: tenban@gmail.com)';
+      return tr('Email không đúng định dạng (VD: tenban@gmail.com)');
     }
     return null;
   }
 
   static String? validatePassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Vui lòng nhập mật khẩu!';
+      return tr('Vui lòng nhập mật khẩu!');
     }
     if (value.length < 8) {
-      return 'Mật khẩu phải có ít nhất 8 ký tự!';
+      return tr('Mật khẩu phải có ít nhất 8 ký tự!');
     }
     if (!_letterRegex.hasMatch(value) || !_digitRegex.hasMatch(value)) {
-      return 'Mật khẩu phải bao gồm cả chữ cái và chữ số!';
+      return tr('Mật khẩu phải bao gồm cả chữ cái và chữ số!');
     }
     return null;
   }
@@ -78,7 +79,7 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
     }
 
     if (!_isLogin && !_agreeTerms) {
-      setState(() => _serverError = 'Vui lòng đồng ý với Điều khoản dịch vụ!');
+      setState(() => _serverError = tr('Vui lòng đồng ý với Điều khoản dịch vụ!'));
       return;
     }
 
@@ -144,8 +145,8 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                 const SizedBox(height: 6),
                 Text(
                   _isLogin
-                      ? 'Đăng nhập để mở khóa Trợ lý AI và đồng bộ lịch'
-                      : 'Tạo tài khoản miễn phí để sử dụng Trợ lý Lịch AI',
+                      ? tr('Đăng nhập để mở khóa Trợ lý AI và đồng bộ lịch')
+                      : tr('Tạo tài khoản miễn phí để sử dụng Trợ lý Lịch AI'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 13.5, color: Colors.grey),
                 ),
@@ -180,14 +181,14 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                 if (!_isLogin) ...[
                   TextFormField(
                     controller: _nameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Họ và tên *',
+                    decoration: InputDecoration(
+                      labelText: tr('Họ và tên *'),
                       prefixIcon: Icon(Icons.person_outline),
                       border: OutlineInputBorder(),
                     ),
                     validator: (v) {
                       if (v == null || v.trim().length < 2) {
-                        return 'Vui lòng nhập họ và tên (tối thiểu 2 ký tự)';
+                        return tr('Vui lòng nhập họ và tên (tối thiểu 2 ký tự)');
                       }
                       return null;
                     },
@@ -214,8 +215,8 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                   controller: _passCtrl,
                   obscureText: _obscurePass,
                   decoration: InputDecoration(
-                    labelText: 'Mật khẩu *',
-                    helperText: !_isLogin ? 'Ít nhất 8 ký tự, bao gồm cả chữ và số' : null,
+                    labelText: tr('Mật khẩu *'),
+                    helperText: !_isLogin ? tr('Ít nhất 8 ký tự, bao gồm cả chữ và số') : null,
                     prefixIcon: const Icon(Icons.lock_outline),
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
@@ -233,7 +234,7 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                     controller: _confirmPassCtrl,
                     obscureText: _obscureConfirm,
                     decoration: InputDecoration(
-                      labelText: 'Xác nhận mật khẩu *',
+                      labelText: tr('Xác nhận mật khẩu *'),
                       prefixIcon: const Icon(Icons.verified_user_outlined),
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
@@ -243,10 +244,10 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                     ),
                     validator: (v) {
                       if (v == null || v.isEmpty) {
-                        return 'Vui lòng nhập lại mật khẩu xác nhận!';
+                        return tr('Vui lòng nhập lại mật khẩu xác nhận!');
                       }
                       if (v != _passCtrl.text) {
-                        return 'Mật khẩu xác nhận không khớp!';
+                        return tr('Mật khẩu xác nhận không khớp!');
                       }
                       return null;
                     },
@@ -262,11 +263,11 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                         value: _rememberMe,
                         onChanged: (v) => setState(() => _rememberMe = v!),
                       ),
-                      const Text('Ghi nhớ đăng nhập', style: TextStyle(fontSize: 13)),
+                      Text(tr('Ghi nhớ đăng nhập'), style: TextStyle(fontSize: 13)),
                       const Spacer(),
                       TextButton(
                         onPressed: () {},
-                        child: const Text('Quên mật khẩu?', style: TextStyle(fontSize: 13)),
+                        child: Text(tr('Quên mật khẩu?'), style: TextStyle(fontSize: 13)),
                       ),
                     ],
                   )
@@ -277,9 +278,9 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                         value: _agreeTerms,
                         onChanged: (v) => setState(() => _agreeTerms = v!),
                       ),
-                      const Expanded(
+                      Expanded(
                         child: Text(
-                          'Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật',
+                          tr('Tôi đồng ý với Điều khoản dịch vụ và Chính sách bảo mật'),
                           style: TextStyle(fontSize: 12.5),
                         ),
                       ),
@@ -304,7 +305,7 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
                         : Text(
-                            _isLogin ? 'Đăng nhập' : 'Đăng ký tài khoản',
+                            _isLogin ? tr('Đăng nhập') : tr('Đăng ký tài khoản'),
                             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                           ),
                   ),
@@ -314,7 +315,7 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(_isLogin ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '),
+                    Text(_isLogin ? tr('Chưa có tài khoản? ') : tr('Đã có tài khoản? ')),
                     InkWell(
                       onTap: () {
                         setState(() {
@@ -324,7 +325,7 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                         });
                       },
                       child: Text(
-                        _isLogin ? 'Đăng ký ngay' : 'Đăng nhập',
+                        _isLogin ? tr('Đăng ký ngay') : tr('Đăng nhập'),
                         style: const TextStyle(
                           color: Color(0xFF0F3E8A),
                           fontWeight: FontWeight.bold,
@@ -369,7 +370,7 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
           );
       setState(() {
         _isError = false;
-        _statusMessage = 'Đổi mật khẩu thành công!';
+        _statusMessage = tr('Đổi mật khẩu thành công!');
         _showPasswordForm = false;
         _oldPassCtrl.clear();
         _newPassCtrl.clear();
@@ -391,7 +392,7 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text('Quản lý Tài khoản', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(tr('Quản lý Tài khoản'), style: TextStyle(fontWeight: FontWeight.bold)),
           IconButton(
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.pop(context),
@@ -447,7 +448,7 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.lock_outline),
-                title: const Text('Đổi mật khẩu (Change Password)'),
+                title: Text(tr('Đổi mật khẩu (Change Password)')),
                 trailing: Icon(_showPasswordForm ? Icons.expand_less : Icons.expand_more),
                 onTap: () => setState(() => _showPasswordForm = !_showPasswordForm),
               ),
@@ -464,18 +465,18 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                         TextFormField(
                           controller: _oldPassCtrl,
                           obscureText: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Mật khẩu hiện tại',
+                          decoration: InputDecoration(
+                            labelText: tr('Mật khẩu hiện tại'),
                             border: OutlineInputBorder(),
                           ),
-                          validator: (v) => (v == null || v.isEmpty) ? 'Nhập mật khẩu hiện tại' : null,
+                          validator: (v) => (v == null || v.isEmpty) ? tr('Nhập mật khẩu hiện tại') : null,
                         ),
                         const SizedBox(height: 10),
                         TextFormField(
                           controller: _newPassCtrl,
                           obscureText: true,
-                          decoration: const InputDecoration(
-                            labelText: 'Mật khẩu mới (ít nhất 8 ký tự chữ & số)',
+                          decoration: InputDecoration(
+                            labelText: tr('Mật khẩu mới (ít nhất 8 ký tự chữ & số)'),
                             border: OutlineInputBorder(),
                           ),
                           validator: InputValidators.validatePassword,
@@ -485,7 +486,7 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                           alignment: Alignment.centerRight,
                           child: FilledButton(
                             onPressed: _submitChangePassword,
-                            child: const Text('Cập nhật mật khẩu'),
+                            child: Text(tr('Cập nhật mật khẩu')),
                           ),
                         ),
                       ],
@@ -496,10 +497,10 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.cloud_done_outlined, color: Colors.teal),
-                title: const Text('Cloud Sync Status: Synced'),
+                title: Text(tr('Cloud Sync Status: Synced')),
                 trailing: OutlinedButton(
                   onPressed: provider.loadEvents,
-                  child: const Text('Sync Now'),
+                  child: Text(tr('Sync Now')),
                 ),
               ),
               const SizedBox(height: 18),
@@ -513,8 +514,8 @@ class _AccountProfileDialogState extends State<AccountProfileDialog> {
                     Navigator.pop(context);
                   },
                   icon: const Icon(Icons.logout, color: Colors.red),
-                  label: const Text(
-                    'Log Out (Đăng xuất)',
+                  label: Text(
+                    tr('Log Out (Đăng xuất)'),
                     style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
                   ),
                   style: OutlinedButton.styleFrom(
@@ -549,8 +550,8 @@ class _CreateCategoryDialogState extends State<CreateCategoryDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-      title: const Text(
-        'Create New Category',
+      title: Text(
+        tr('Create New Category'),
         style: TextStyle(fontWeight: FontWeight.bold),
       ),
       content: SizedBox(
@@ -561,14 +562,14 @@ class _CreateCategoryDialogState extends State<CreateCategoryDialog> {
           children: [
             TextField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Category Name',
-                hintText: 'Ví dụ: Tập Gym & Thể Thao',
+              decoration: InputDecoration(
+                labelText: tr('Category Name'),
+                hintText: tr('Ví dụ: Tập Gym & Thể Thao'),
                 border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 20),
-            const Text('Color', style: TextStyle(fontWeight: FontWeight.w600)),
+            Text(tr('Color'), style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
             Wrap(
               spacing: 12,
@@ -602,7 +603,7 @@ class _CreateCategoryDialogState extends State<CreateCategoryDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(tr('Cancel')),
         ),
         FilledButton(
           onPressed: () {
@@ -614,7 +615,7 @@ class _CreateCategoryDialogState extends State<CreateCategoryDialog> {
               Navigator.pop(context);
             }
           },
-          child: const Text('Tạo danh mục'),
+          child: Text(tr('Tạo danh mục')),
         ),
       ],
     );

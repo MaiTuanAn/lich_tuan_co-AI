@@ -5,7 +5,7 @@ class AppConfig {
   );
 
   // Dán anon/publishable key vào defaultValue (hoặc truyền qua --dart-define)
-  static const String supabaseAnonKey = String.fromEnvironment(
+  static const String supabasePublishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
     defaultValue: 'sb_publishable_NXZMGFwC0dTBNl_f_jBV5g_S7pEK5JT',
   );

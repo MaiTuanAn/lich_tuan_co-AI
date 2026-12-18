@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_calendar/calendar.dart';
+import '../core/app_strings.dart';
 import '../models/category_model.dart';
 import '../models/ai_suggestion_model.dart';
 import '../models/event_model.dart';
@@ -27,7 +29,36 @@ class CalendarProvider extends ChangeNotifier {
   DateTime _focusedDate = DateTime.now();
 
   // 2. Cấu hình Cài đặt (Settings State) - chưa lưu lên cloud, sẽ làm ở bước sau
-  String appLanguage = 'Tiếng Việt';
+  // Ngôn ngữ giao diện: 'Tiếng Việt' hoặc 'English' (lưu trên trình duyệt để F5 không mất)
+  String _appLanguage = 'Tiếng Việt';
+  String get appLanguage => _appLanguage;
+  set appLanguage(String value) {
+    _appLanguage = value;
+    AppStrings.setLanguage(value);
+    _saveLanguage(value);
+  }
+
+  Locale get locale => AppStrings.locale;
+
+  Future<void> _loadLanguage() async {
+    try {
+      final saved = (await SharedPreferences.getInstance()).getString('appLanguage');
+      if (saved != null) {
+        _appLanguage = saved;
+        AppStrings.setLanguage(saved);
+      }
+    } catch (e) {
+      debugPrint('Không đọc được ngôn ngữ đã lưu: $e');
+    }
+  }
+
+  Future<void> _saveLanguage(String value) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString('appLanguage', value);
+    } catch (e) {
+      debugPrint('Không lưu được ngôn ngữ: $e');
+    }
+  }
   String dateFormat = 'DD/MM/YYYY';
   bool use24HourFormat = true;
   bool startOnBoot = false;
@@ -98,6 +129,7 @@ class CalendarProvider extends ChangeNotifier {
   // ---------------------------------------------------------------------------
   Future<void> bootstrap() async {
     await _runWithLoading(() async {
+      await _loadLanguage();
       await _auth.ensureSession();
       await _reloadAll();
     });
