@@ -34,7 +34,7 @@ class SchedulAIApp extends StatelessWidget {
     final locale = context.select<CalendarProvider, Locale>((p) => p.locale);
 
     return MaterialApp(
-      title: 'Chân Đèn 16 - Quản lý Lịch tuần',
+      title: 'SchedulAI - Quản lý Lịch tuần',
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
       locale: locale,
