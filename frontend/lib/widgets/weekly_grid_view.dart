@@ -14,18 +14,20 @@ class WeeklyGridView extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
-    final isChen = provider.isChenBackground;
 
     if (provider.isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isPhone = constraints.maxWidth < 600;
+        return Container(
+      margin: EdgeInsets.fromLTRB(
+        isPhone ? 6 : 12, 0, isPhone ? 6 : 12, isPhone ? 6 : 12,
+      ),
       decoration: BoxDecoration(
-        color: isChen
-            ? const Color(0xFF0F172A).withValues(alpha: 0.55)
-            : (isDark ? const Color(0xFF1E293B) : Colors.white),
+        color: isDark ? const Color(0xFF1E293B) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDark ? Colors.white10 : const Color(0xFFCBD5E1),
@@ -35,24 +37,22 @@ class WeeklyGridView extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: SfCalendar(
           controller: provider.calendarController,
-          view: CalendarView.week,
+          // Điện thoại xem từng ngày để chữ và sự kiện không bị ép vào 7 cột.
+          view: isPhone ? CalendarView.day : CalendarView.week,
           firstDayOfWeek: 1, // Thứ 2 đầu tuần
           headerHeight: 0,
-          backgroundColor: isChen ? Colors.transparent : null,
           cellBorderColor: isDark ? Colors.white12 : const Color(0xFFE2E8F0),
           todayHighlightColor: Colors.redAccent,
           showCurrentTimeIndicator: true,
           viewHeaderStyle: ViewHeaderStyle(
-            backgroundColor: isChen
-                ? Colors.black.withValues(alpha: 0.35)
-                : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC)),
+            backgroundColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFC),
             dayTextStyle: TextStyle(
-              fontSize: 12,
+              fontSize: isPhone ? 11 : 12,
               fontWeight: FontWeight.w600,
               color: isDark ? Colors.white70 : const Color(0xFF475569),
             ),
             dateTextStyle: TextStyle(
-              fontSize: 20,
+              fontSize: isPhone ? 17 : 20,
               fontWeight: FontWeight.bold,
               color: isDark ? Colors.white : const Color(0xFF0F172A),
             ),
@@ -60,7 +60,7 @@ class WeeklyGridView extends StatelessWidget {
           timeSlotViewSettings: TimeSlotViewSettings(
             startHour: 0,
             endHour: 24,
-            timeIntervalHeight: 62,
+            timeIntervalHeight: isPhone ? 54 : 62,
             timeFormat: provider.use24HourFormat ? 'HH:mm' : 'hh a',
             timeTextStyle: TextStyle(
               fontSize: 12,
@@ -92,6 +92,8 @@ class WeeklyGridView extends StatelessWidget {
           },
         ),
       ),
+    );
+      },
     );
   }
 }

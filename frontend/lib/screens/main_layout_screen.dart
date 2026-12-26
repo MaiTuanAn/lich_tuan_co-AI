@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/calendar_provider.dart';
 import '../widgets/ai_chat_sidebar.dart';
+import '../widgets/mobile_bottom_bar.dart';
 import '../widgets/top_header_bar.dart';
 import '../widgets/vertical_taskbar.dart';
 import '../widgets/weekly_grid_view.dart';
@@ -18,6 +20,7 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       context.read<CalendarProvider>().bootstrap();
     });
   }
@@ -26,56 +29,69 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
-    final isChen = provider.isChenBackground;
 
-    final content = Row(
-        children: [
-          // 1. Thanh Taskbar dọc 68px bên trái
-          const VerticalTaskbar(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final isMobile = width < 600;
+        final isCompactTablet = width >= 600 && width < 850;
 
-          // 2. Khu vực chính: Header ở trên + Lịch tuần & Khung Chat AI ở dưới
-          Expanded(
-            child: Column(
-              children: [
-                const TopHeaderBar(),
-                Expanded(
-                  child: Row(
-                    children: [
-                      // Bảng Lịch tuần tự động co giãn (Expanded) để lấp đầy khoảng trống
-                      const Expanded(
-                        child: WeeklyGridView(),
-                      ),
+        final background =
+            isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
 
-                      // Khung Chatbot AI chỉ xuất hiện khi Đã Đăng nhập VÀ đang bật icon AI
-                      if (provider.isChatSidebarOpen)
-                        const AiChatSidebar(),
-                    ],
+        // Điện thoại: chỉ hiển thị một màn hình tại một thời điểm.
+        // Khi mở AI, khung chat chiếm toàn bộ vùng nội dung.
+        if (isMobile) {
+          return Scaffold(
+            backgroundColor: background,
+            body: SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  const TopHeaderBar(),
+                  Expanded(
+                    child: provider.isChatSidebarOpen
+                        ? const AiChatSidebar()
+                        : const WeeklyGridView(),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
-      );
+            bottomNavigationBar: const MobileBottomBar(),
+          );
+        }
 
-    return Scaffold(
-      backgroundColor: isChen
-          ? Colors.black
-          : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9)),
-      body: isChen
-          ? Stack(
-              children: [
-                Positioned.fill(
-                  child: Image.asset('assets/images/chen_bg.png', fit: BoxFit.cover),
+        // Tablet nhỏ: giữ taskbar bên trái, nhưng không ép lịch và AI
+        // nằm cạnh nhau khi không đủ chiều rộng.
+        return Scaffold(
+          backgroundColor: background,
+          body: Row(
+            children: [
+              const VerticalTaskbar(),
+              Expanded(
+                child: Column(
+                  children: [
+                    const TopHeaderBar(),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          if (provider.isChatSidebarOpen && isCompactTablet)
+                            const Expanded(child: AiChatSidebar())
+                          else ...[
+                            const Expanded(child: WeeklyGridView()),
+                            if (provider.isChatSidebarOpen)
+                              const AiChatSidebar(),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                // Lớp phủ tối nhẹ để chữ và lịch vẫn rõ
-                Positioned.fill(
-                  child: ColoredBox(color: Colors.black.withValues(alpha: 0.35)),
-                ),
-                content,
-              ],
-            )
-          : content,
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
