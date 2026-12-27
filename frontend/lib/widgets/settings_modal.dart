@@ -4,14 +4,34 @@ import 'package:provider/provider.dart';
 import '../providers/calendar_provider.dart';
 
 class SettingsModal extends StatefulWidget {
-  const SettingsModal({super.key});
+  final bool openAi;
+  const SettingsModal({super.key, this.openAi = false});
 
   @override
   State<SettingsModal> createState() => _SettingsModalState();
 }
 
 class _SettingsModalState extends State<SettingsModal> {
-  int _selectedTabIndex = 0;
+  late int _selectedTabIndex = widget.openAi ? 2 : 0;
+  bool? _allowAi;
+  bool _saving = false;
+
+  Future<void> _save(CalendarProvider provider) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      if (_allowAi != null && _allowAi != provider.allowAi) {
+        await provider.saveAiPermission(_allowAi!);
+      }
+      if (!mounted) return;
+      provider.notifySettingsUpdated();
+      Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('Không lưu được cài đặt AI.'))));
+    }
+  }
 
   final List<String> _tabs = [
     'General',
@@ -25,7 +45,12 @@ class _SettingsModalState extends State<SettingsModal> {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
 
+    final screen = MediaQuery.sizeOf(context);
+    final compactScreen = screen.width < 760 || screen.height < 540;
     return Dialog(
+      insetPadding: compactScreen
+          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 12)
+          : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Container(
         width: 680,
@@ -34,7 +59,12 @@ class _SettingsModalState extends State<SettingsModal> {
           color: isDark ? const Color(0xFF1E293B) : Colors.white,
           borderRadius: BorderRadius.circular(18),
         ),
-        child: Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 640 || constraints.maxHeight < 420;
+            return compact
+                ? _buildCompactLayout(provider)
+                : Row(
           children: [
             // Cột Menu 4 Tab bên trái (Không có Account)
             Container(
@@ -96,10 +126,10 @@ class _SettingsModalState extends State<SettingsModal> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
+                        Expanded(child: Text(
                           tr('{tab} Settings').replaceAll('{tab}', tr(_tabs[_selectedTabIndex])),
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                        ),
+                        )),
                         IconButton(
                           icon: const Icon(Icons.close),
                           onPressed: () => Navigator.pop(context),
@@ -125,10 +155,7 @@ class _SettingsModalState extends State<SettingsModal> {
                         ),
                         const SizedBox(width: 12),
                         FilledButton(
-                          onPressed: () {
-                            provider.notifySettingsUpdated();
-                            Navigator.pop(context);
-                          },
+                          onPressed: _saving ? null : () => _save(provider),
                           style: FilledButton.styleFrom(
                             backgroundColor: const Color(0xFF1E3A8A),
                             foregroundColor: Colors.white,
@@ -142,7 +169,52 @@ class _SettingsModalState extends State<SettingsModal> {
               ),
             ),
           ],
+                );
+          },
         ),
+      ),
+    );
+  }
+
+  Widget _buildCompactLayout(CalendarProvider provider) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(tr('Settings'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
+              IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.pop(context)),
+            ],
+          ),
+          DropdownButton<int>(
+            isExpanded: true,
+            value: _selectedTabIndex,
+            items: List.generate(_tabs.length, (index) => DropdownMenuItem<int>(
+              value: index, child: Text(tr(_tabs[index])),
+            )),
+            onChanged: (index) {
+              if (index != null) setState(() => _selectedTabIndex = index);
+            },
+          ),
+          const Divider(),
+          _buildTabContent(provider),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
+              FilledButton(
+                onPressed: _saving ? null : () => _save(provider),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1E3A8A), foregroundColor: Colors.white),
+                child: Text(tr('Save Changes')),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -168,36 +240,36 @@ class _SettingsModalState extends State<SettingsModal> {
       children: [
         Text(tr('Application Theme'), style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            _themeCard(
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 360 ? 3 : 1;
+          final cardWidth = (constraints.maxWidth - (columns - 1) * 12) / columns;
+          return Wrap(spacing: 12, runSpacing: 8, children: [
+            SizedBox(width: cardWidth, child: _themeCard(
               title: tr('Light Mode'),
               icon: Icons.wb_sunny_outlined,
               selected: provider.themeMode == ThemeMode.light && !provider.isChenBackground,
               onTap: () => provider.setThemeMode(ThemeMode.light),
-            ),
-            const SizedBox(width: 12),
-            _themeCard(
+            )),
+            SizedBox(width: cardWidth, child: _themeCard(
               title: tr('Dark Mode'),
               icon: Icons.nightlight_round,
               selected: provider.themeMode == ThemeMode.dark && !provider.isChenBackground,
               onTap: () => provider.setThemeMode(ThemeMode.dark),
-            ),
-            const SizedBox(width: 12),
-            _themeCard(
+            )),
+            SizedBox(width: cardWidth, child: _themeCard(
               title: tr('Chen Background'),
               icon: Icons.image_outlined,
               selected: provider.isChenBackground,
               onTap: () => provider.setChenBackground(),
               previewAsset: 'assets/images/chen_bg.png',
-            ),
-          ],
-        ),
+            )),
+          ]);
+        }),
         const SizedBox(height: 18),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(tr('App Language')),
+            Expanded(child: Text(tr('App Language'))),
             DropdownButton<String>(
               value: provider.appLanguage,
               items: ['Tiếng Việt', 'English']
@@ -210,7 +282,7 @@ class _SettingsModalState extends State<SettingsModal> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(tr('Date Format')),
+            Expanded(child: Text(tr('Date Format'))),
             DropdownButton<String>(
               value: provider.dateFormat,
               items: ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD']
@@ -244,8 +316,7 @@ class _SettingsModalState extends State<SettingsModal> {
     required VoidCallback onTap,
     String? previewAsset,
   }) {
-    return Expanded(
-      child: InkWell(
+    return InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
@@ -267,11 +338,10 @@ class _SettingsModalState extends State<SettingsModal> {
               else
                 Icon(icon, size: 26),
               const SizedBox(height: 6),
-              Text(title, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
             ],
           ),
         ),
-      ),
     );
   }
 
@@ -280,6 +350,7 @@ class _SettingsModalState extends State<SettingsModal> {
     return Column(
       children: [
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: provider.defaultViewName,
           decoration: InputDecoration(labelText: tr('Default View'), border: OutlineInputBorder()),
           items: ['Week', 'Day', 'Month'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
@@ -287,6 +358,7 @@ class _SettingsModalState extends State<SettingsModal> {
         ),
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: provider.startDayOfWeek,
           decoration: InputDecoration(labelText: tr('Start Day of Week'), border: OutlineInputBorder()),
           items: ['Monday', 'Sunday'].map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
@@ -294,6 +366,7 @@ class _SettingsModalState extends State<SettingsModal> {
         ),
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: provider.timezone,
           decoration: InputDecoration(labelText: tr('Timezone'), border: OutlineInputBorder()),
           items: ['Asia/Ho_Chi_Minh (GMT+7)', 'UTC (GMT+0)']
@@ -303,6 +376,7 @@ class _SettingsModalState extends State<SettingsModal> {
         ),
         const SizedBox(height: 14),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: provider.defaultDuration,
           decoration: InputDecoration(labelText: tr('Default Event Duration'), border: OutlineInputBorder()),
           items: ['30 mins', '60 mins', '90 mins']
@@ -319,6 +393,13 @@ class _SettingsModalState extends State<SettingsModal> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('Cho phép gửi dữ liệu đến AI')),
+          subtitle: Text(tr('Áp dụng cho lịch cá nhân và tất cả cơ quan. Gemini nhận nội dung chat, tệp đính kèm và dữ liệu lịch cần thiết.')),
+          value: _allowAi ?? provider.allowAi,
+          onChanged: provider.isLoggedIn && !_saving ? (v) => setState(() => _allowAi = v) : null,
+        ),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(

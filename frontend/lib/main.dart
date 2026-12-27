@@ -1,11 +1,15 @@
+import 'organization/services/repository.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:syncfusion_localizations/syncfusion_localizations.dart';
+
 import 'core/app_config.dart';
 import 'providers/calendar_provider.dart';
+import 'organization/providers/organization_provider.dart';
 import 'screens/main_layout_screen.dart';
 
 Future<void> main() async {
@@ -18,8 +22,15 @@ Future<void> main() async {
   await initializeDateFormatting(); // nạp dữ liệu ngày tháng cho vi và en
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => CalendarProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => CalendarProvider()),
+        ChangeNotifierProvider(create: (_) => CalendarMode()),
+        ChangeNotifierProvider(
+          create: (_) =>
+              OrganizationProvider(OrganizationRepository())..watch(),
+        ),
+      ],
       child: const SchedulAIApp(),
     ),
   );
@@ -30,7 +41,9 @@ class SchedulAIApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final themeMode = context.select<CalendarProvider, ThemeMode>((p) => p.themeMode);
+    final themeMode = context.select<CalendarProvider, ThemeMode>(
+      (p) => p.themeMode,
+    );
     final locale = context.select<CalendarProvider, Locale>((p) => p.locale);
 
     return MaterialApp(

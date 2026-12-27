@@ -1,3 +1,4 @@
+import { allowsAi } from "../_shared/ai_permission.ts";
 // Edge Function: ai-chat
 // Luồng: Flutter gửi {message, now, busy[], categories[]} -> Gemini hiểu ý định (JSON)
 //        -> thuật toán tìm khung giờ trống (slots.ts) -> trả gợi ý cho Flutter.
@@ -193,6 +194,10 @@ Deno.serve(async (req) => {
 
   if (!allow(userIdFrom(req))) {
     return json({ error: 'Bạn gửi quá nhiều yêu cầu, vui lòng thử lại sau ít phút.' }, 429);
+  }
+
+  if (!(await allowsAi(req))) {
+    return json({ error: 'Hãy bật quyền gửi dữ liệu trong Cài đặt → Trợ lý AI.' }, 403);
   }
 
   let body: RequestBody;

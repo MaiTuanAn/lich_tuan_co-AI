@@ -7,6 +7,22 @@ class AuthService {
 
   User? get currentUser => _client.auth.currentUser;
 
+  Future<bool> readAiPermission(String userId) async {
+    final row = await _client
+        .from('user_settings')
+        .select('allow_ai')
+        .eq('user_id', userId)
+        .maybeSingle();
+    return row?['allow_ai'] == true;
+  }
+
+  Future<void> saveAiPermission(String userId, bool value) async {
+    await _client.from('user_settings').upsert({
+      'user_id': userId,
+      'allow_ai': value,
+    });
+  }
+
   /// Phiên đăng nhập được supabase_flutter tự lưu trong trình duyệt (F5 không mất).
   /// Nếu chưa có phiên nào -> tạo khách ẩn danh để có chỗ lưu lịch.
   Future<void> ensureSession() async {
@@ -61,7 +77,10 @@ class AuthService {
 
     // Xác minh mật khẩu cũ bằng cách đăng nhập lại
     try {
-      await _client.auth.signInWithPassword(email: email, password: oldPassword);
+      await _client.auth.signInWithPassword(
+        email: email,
+        password: oldPassword,
+      );
     } on AuthException {
       throw Exception('Mật khẩu hiện tại không đúng!');
     }

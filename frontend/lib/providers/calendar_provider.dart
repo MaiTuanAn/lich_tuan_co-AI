@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:syncfusion_flutter_calendar/calendar.dart';
+
 import '../core/app_strings.dart';
 import '../models/category_model.dart';
 import '../models/ai_suggestion_model.dart';
@@ -43,7 +44,9 @@ class CalendarProvider extends ChangeNotifier {
 
   Future<void> _loadLanguage() async {
     try {
-      final saved = (await SharedPreferences.getInstance()).getString('appLanguage');
+      final saved = (await SharedPreferences.getInstance()).getString(
+        'appLanguage',
+      );
       if (saved != null) {
         _appLanguage = saved;
         AppStrings.setLanguage(saved);
@@ -55,11 +58,15 @@ class CalendarProvider extends ChangeNotifier {
 
   Future<void> _saveLanguage(String value) async {
     try {
-      await (await SharedPreferences.getInstance()).setString('appLanguage', value);
+      await (await SharedPreferences.getInstance()).setString(
+        'appLanguage',
+        value,
+      );
     } catch (e) {
       debugPrint('Không lưu được ngôn ngữ: $e');
     }
   }
+
   String dateFormat = 'DD/MM/YYYY';
   bool use24HourFormat = true;
   bool startOnBoot = false;
@@ -67,6 +74,18 @@ class CalendarProvider extends ChangeNotifier {
   String startDayOfWeek = 'Monday';
   String timezone = 'Asia/Ho_Chi_Minh (GMT+7)';
   String defaultDuration = '60 mins';
+  bool _allowAi = false;
+  bool get allowAi => _allowAi;
+
+  Future<void> saveAiPermission(bool value) async {
+    final user = _auth.currentUser;
+    if (user == null || user.isAnonymous) throw StateError('Sign in');
+    await _auth.saveAiPermission(user.id, value);
+    if (_auth.currentUser?.id != user.id) return;
+    _allowAi = value;
+    notifyListeners();
+  }
+
   bool useCustomApiKey = false;
   bool conflictAutoResolution = true;
   bool smartSlotSuggestions = true;
@@ -79,6 +98,26 @@ class CalendarProvider extends ChangeNotifier {
 
   // 3. Danh mục & sự kiện: tải từ Supabase (không còn hard-code)
   final List<CategoryModel> _categories = [];
+  List<EventModel> get allEvents => List.unmodifiable(_allEvents);
+  Future<void> savePlan(List<Map<String, dynamic>> rows) async {
+    final user = _auth.currentUser?.id;
+    final saved = await _eventRepo.createPlan([
+      for (final row in rows)
+        {
+          'title': row['content'],
+          'description': row['location'] ?? '',
+          'category_id': _categoryIdByName(row['category'] ?? ''),
+          for (final key in ['start_time', 'end_time'])
+            key: DateTime.parse("${row['event_date']}T${row[key]}")
+                .toUtc()
+                .toIso8601String(),
+        },
+    ]);
+    if (user != _auth.currentUser?.id) return;
+    _allEvents.addAll(saved);
+    notifyListeners();
+  }
+
   List<EventModel> _allEvents = [];
 
   final List<Map<String, dynamic>> chatMessages = [
@@ -103,7 +142,10 @@ class CalendarProvider extends ChangeNotifier {
 
   // Lọc sự kiện theo các danh mục đang bật
   List<EventModel> get filteredEvents {
-    final hidden = _categories.where((c) => !c.isVisible).map((c) => c.name).toSet();
+    final hidden = _categories
+        .where((c) => !c.isVisible)
+        .map((c) => c.name)
+        .toSet();
     return _allEvents.where((e) => !hidden.contains(e.category)).toList();
   }
 
@@ -115,7 +157,9 @@ class CalendarProvider extends ChangeNotifier {
     for (final c in _categories) {
       if (c.name == categoryName) return c.color;
     }
-    return _categories.isNotEmpty ? _categories.first.color : const Color(0xFF2563EB);
+    return _categories.isNotEmpty
+        ? _categories.first.color
+        : const Color(0xFF2563EB);
   }
 
   String? _categoryIdByName(String name) {
@@ -154,8 +198,20 @@ class CalendarProvider extends ChangeNotifier {
   Future<void> _syncUserState() async {
     final user = _auth.currentUser;
     _isLoggedIn = user != null && !user.isAnonymous;
+    _allowAi = false;
+    if (user != null && !user.isAnonymous) {
+      try {
+        final allowed = await _auth.readAiPermission(user.id);
+        if (_auth.currentUser?.id != user.id) return;
+        _allowAi = allowed;
+      } catch (e) {
+        debugPrint('Không tải được cài đặt AI: $e');
+      }
+    }
     _userEmail = _isLoggedIn ? (user?.email ?? '') : '';
-    _userName = _isLoggedIn ? (await _auth.fetchFullName() ?? _userEmail) : 'Khách';
+    _userName = _isLoggedIn
+        ? (await _auth.fetchFullName() ?? _userEmail)
+        : 'Khách';
     _isChatSidebarOpen = _isLoggedIn;
   }
 
@@ -194,7 +250,10 @@ class CalendarProvider extends ChangeNotifier {
     required String oldPassword,
     required String newPassword,
   }) async {
-    await _auth.changePassword(oldPassword: oldPassword, newPassword: newPassword);
+    await _auth.changePassword(
+      oldPassword: oldPassword,
+      newPassword: newPassword,
+    );
   }
 
   Future<void> logoutToGuestMode() async {
@@ -240,13 +299,16 @@ class CalendarProvider extends ChangeNotifier {
       c.isVisible = true;
     }
     notifyListeners();
-    _categoryRepo.showAll().catchError((e) => debugPrint('Lỗi lưu danh mục: $e'));
+    _categoryRepo.showAll().catchError(
+      (e) => debugPrint('Lỗi lưu danh mục: $e'),
+    );
   }
 
   Future<void> addCategory(String name, Color color) async {
     final clean = name.trim();
     if (clean.isEmpty) return;
-    if (_categories.any((c) => c.name.toLowerCase() == clean.toLowerCase())) return;
+    if (_categories.any((c) => c.name.toLowerCase() == clean.toLowerCase()))
+      return;
     try {
       final created = await _categoryRepo.add(clean, color);
       _categories.add(created);
@@ -335,7 +397,7 @@ class CalendarProvider extends ChangeNotifier {
 
   Future<void> sendUserChatMessage(String text) async {
     final clean = text.trim();
-    if (clean.isEmpty || _isAiThinking) return;
+    if (!allowAi || clean.isEmpty || _isAiThinking) return;
 
     chatMessages.add({'isUser': true, 'text': clean});
     _isAiThinking = true;

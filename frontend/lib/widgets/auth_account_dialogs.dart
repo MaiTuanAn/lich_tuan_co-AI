@@ -257,14 +257,14 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                 const SizedBox(height: 12),
 
                 if (_isLogin)
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Checkbox(
                         value: _rememberMe,
                         onChanged: (v) => setState(() => _rememberMe = v!),
                       ),
                       Text(tr('Ghi nhớ đăng nhập'), style: TextStyle(fontSize: 13)),
-                      const Spacer(),
                       TextButton(
                         onPressed: () {},
                         child: Text(tr('Quên mật khẩu?'), style: TextStyle(fontSize: 13)),
@@ -312,8 +312,8 @@ class _LoginRegisterDialogState extends State<LoginRegisterDialog> {
                 ),
 
                 const SizedBox(height: 18),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
                   children: [
                     Text(_isLogin ? tr('Chưa có tài khoản? ') : tr('Đã có tài khoản? ')),
                     InkWell(

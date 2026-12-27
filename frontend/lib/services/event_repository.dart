@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+
 import '../models/event_model.dart';
 
 /// CRUD sự kiện. RLS trên server đảm bảo mỗi user chỉ thấy lịch của mình,
@@ -19,6 +20,11 @@ class EventRepository {
     } on PostgrestException catch (e) {
       throw _toException(e);
     }
+  }
+
+  Future<List<EventModel>> createPlan(List<Map<String, dynamic>> rows) async {
+    final saved = await _db.from('events').insert(rows).select(_select);
+    return saved.map(EventModel.fromJson).toList();
   }
 
   Future<EventModel> create({

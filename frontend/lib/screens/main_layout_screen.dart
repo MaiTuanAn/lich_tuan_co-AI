@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/calendar_provider.dart';
+import '../organization/providers/organization_provider.dart';
+import '../organization/widgets/screen.dart';
 import '../widgets/ai_chat_sidebar.dart';
 import '../widgets/mobile_bottom_bar.dart';
 import '../widgets/top_header_bar.dart';
@@ -29,7 +31,18 @@ class _MainLayoutScreenState extends State<MainLayoutScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
+    final work = context.watch<CalendarMode>().active && provider.isLoggedIn;
+    // Keep the calendar controller, scroll position and unfinished chat mounted.
+    return Stack(fit: StackFit.expand, children: [
+      Offstage(
+        offstage: work,
+        child: TickerMode(enabled: !work, child: _personalLayout(provider, isDark)),
+      ),
+      if (work) const OrganizationScreen(),
+    ]);
+  }
 
+  Widget _personalLayout(CalendarProvider provider, bool isDark) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;

@@ -1,8 +1,11 @@
+import '../organization/widgets/forms.dart';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_strings.dart';
 import '../providers/calendar_provider.dart';
+import '../organization/providers/organization_provider.dart';
 import 'event_form_dialog.dart';
 import 'auth_account_dialogs.dart';
 import 'settings_modal.dart';
@@ -10,14 +13,15 @@ import 'settings_modal.dart';
 /// Thanh điều hướng chỉ dùng trên màn hình điện thoại (rộng dưới 600px).
 /// Các thao tác vẫn gọi lại CalendarProvider và dialog hiện có của dự án.
 class MobileBottomBar extends StatelessWidget {
-  const MobileBottomBar({super.key});
+  final OrganizationProvider? work;
+  final VoidCallback? onFilter;
+  const MobileBottomBar({super.key, this.work, this.onFilter});
 
   void _showCategoriesDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (dialogContext) => Consumer<CalendarProvider>(
         builder: (context, provider, _) {
-          final isDark = provider.isDarkMode;
           return AlertDialog(
             title: Text(tr('Categories & Calendars')),
             content: SizedBox(
@@ -70,7 +74,9 @@ class MobileBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
-    final selectedColor = isDark ? Colors.indigoAccent : const Color(0xFF3730A3);
+    final selectedColor = isDark
+        ? Colors.indigoAccent
+        : const Color(0xFF3730A3);
 
     return SafeArea(
       top: false,
@@ -91,13 +97,30 @@ class MobileBottomBar extends StatelessWidget {
             _NavItem(
               icon: Icons.calendar_month_rounded,
               label: tr('Lịch'),
-              selected: !provider.isChatSidebarOpen,
+              selected: work == null && !provider.isChatSidebarOpen,
               selectedColor: selectedColor,
               onTap: () {
+                if (work != null) {
+                  context.read<CalendarMode>().switchMode();
+                  return;
+                }
                 if (provider.isChatSidebarOpen) {
                   provider.toggleChatSidebar();
                 }
               },
+            ),
+            _NavItem(
+              icon: Icons.domain_outlined,
+              label: tr('Cơ quan'),
+              selected: work != null,
+              selectedColor: selectedColor,
+              highlighted: provider.isLoggedIn,
+              onTap: provider.isLoggedIn
+                  ? context.read<CalendarMode>().switchMode
+                  : () => showDialog(
+                      context: context,
+                      builder: (_) => const LoginRegisterDialog(),
+                    ),
             ),
             _NavItem(
               icon: Icons.add_circle_outline_rounded,
@@ -105,6 +128,10 @@ class MobileBottomBar extends StatelessWidget {
               selected: false,
               selectedColor: selectedColor,
               onTap: () {
+                if (work != null) {
+                  if (work!.template != null) editEvent(context);
+                  return;
+                }
                 showDialog(
                   context: context,
                   builder: (_) => const EventFormDialog(),
@@ -116,17 +143,23 @@ class MobileBottomBar extends StatelessWidget {
               label: tr('Bộ lọc'),
               selected: false,
               selectedColor: selectedColor,
-              onTap: () => _showCategoriesDialog(context),
+              onTap: onFilter ?? () => _showCategoriesDialog(context),
             ),
             _NavItem(
               icon: Icons.auto_awesome_rounded,
               label: 'AI',
-              selected: provider.isChatSidebarOpen,
+              selected: work?.chat ?? provider.isChatSidebarOpen,
               selectedColor: selectedColor,
               onTap: () {
+                if (work != null) {
+                  work!.toggleChat();
+                  return;
+                }
                 if (!provider.isLoggedIn) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(tr('Vui lòng đăng nhập để sử dụng AI'))),
+                    SnackBar(
+                      content: Text(tr('Vui lòng đăng nhập để sử dụng AI')),
+                    ),
                   );
                   return;
                 }
@@ -161,7 +194,7 @@ class _NavItem extends StatelessWidget {
     required this.selected,
     required this.selectedColor,
     required this.onTap,
-    this.enabled = true,
+    this.highlighted = true,
   });
 
   final IconData icon;
@@ -169,20 +202,20 @@ class _NavItem extends StatelessWidget {
   final bool selected;
   final Color selectedColor;
   final VoidCallback onTap;
-  final bool enabled;
+  final bool highlighted;
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = !enabled
+    final color = !highlighted
         ? (isDark ? Colors.white30 : Colors.black26)
         : selected
-            ? selectedColor
-            : (isDark ? Colors.white70 : Colors.blueGrey.shade700);
+        ? selectedColor
+        : (isDark ? Colors.white70 : Colors.blueGrey.shade700);
 
     return Expanded(
       child: InkWell(
-        onTap: enabled ? onTap : null,
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),

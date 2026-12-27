@@ -70,6 +70,7 @@ class AppStrings {
   };
 
   static const Map<String, String> _en = {
+    'Cơ quan': 'Work',
     "Tuần trước": "Previous week",
     "Tuần sau": "Next week",
     "Đăng nhập": "Log in",
@@ -77,6 +78,13 @@ class AppStrings {
     "Đang dùng Chế độ Khách (Dữ liệu lưu trên máy này)": "Guest mode (calendar tied to an anonymous account)",
     "Chọn ngày tháng nhanh": "Quick date picker",
     "Bộ lọc Danh mục & Nhãn màu": "Category & color filters",
+    "Cho phép gửi dữ liệu đến AI": "Allow sending data to AI",
+    "Áp dụng cho lịch cá nhân và tất cả cơ quan. Gemini nhận nội dung chat, tệp đính kèm và dữ liệu lịch cần thiết.": "Applies to your personal calendar and all organizations. Gemini receives chat messages, attachments and relevant calendar data.",
+    "Không lưu được cài đặt AI.": "Could not save AI settings.",
+    "Cài đặt trợ lý AI": "AI assistant settings",
+    "Xóa cơ quan": "Delete organization",
+    "Tạo cơ quan": "New organization",
+    "Tài nguyên": "Resources",
     "Cài đặt hệ thống": "System settings",
     "Vui lòng nhập tiêu đề sự kiện!": "Please enter an event title!",
     "Chỉnh sửa Sự kiện": "Edit event",
