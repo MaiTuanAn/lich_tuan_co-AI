@@ -19,7 +19,6 @@ class TopHeaderBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
-    final isChen = provider.isChenBackground;
     final monthTitle = toBeginningOfSentenceCase(
       DateFormat('MMMM yyyy', AppStrings.lang).format(provider.focusedDate),
     );
@@ -205,9 +204,7 @@ class TopHeaderBar extends StatelessWidget {
           constraints: BoxConstraints(minHeight: compact ? 54 : 62),
           alignment: Alignment.center,
           padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 24),
-          color: isChen
-              ? Colors.transparent
-              : (isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9)),
+          color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
           child: header,
         );
       },

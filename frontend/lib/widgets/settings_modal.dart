@@ -241,27 +241,20 @@ class _SettingsModalState extends State<SettingsModal> {
         Text(tr('Application Theme'), style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 10),
         LayoutBuilder(builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 360 ? 3 : 1;
+          final columns = constraints.maxWidth >= 252 ? 2 : 1;
           final cardWidth = (constraints.maxWidth - (columns - 1) * 12) / columns;
           return Wrap(spacing: 12, runSpacing: 8, children: [
             SizedBox(width: cardWidth, child: _themeCard(
               title: tr('Light Mode'),
               icon: Icons.wb_sunny_outlined,
-              selected: provider.themeMode == ThemeMode.light && !provider.isChenBackground,
+              selected: provider.themeMode == ThemeMode.light,
               onTap: () => provider.setThemeMode(ThemeMode.light),
             )),
             SizedBox(width: cardWidth, child: _themeCard(
               title: tr('Dark Mode'),
               icon: Icons.nightlight_round,
-              selected: provider.themeMode == ThemeMode.dark && !provider.isChenBackground,
+              selected: provider.themeMode == ThemeMode.dark,
               onTap: () => provider.setThemeMode(ThemeMode.dark),
-            )),
-            SizedBox(width: cardWidth, child: _themeCard(
-              title: tr('Chen Background'),
-              icon: Icons.image_outlined,
-              selected: provider.isChenBackground,
-              onTap: () => provider.setChenBackground(),
-              previewAsset: 'assets/images/chen_bg.png',
             )),
           ]);
         }),
@@ -314,7 +307,6 @@ class _SettingsModalState extends State<SettingsModal> {
     required IconData icon,
     required bool selected,
     required VoidCallback onTap,
-    String? previewAsset,
   }) {
     return InkWell(
         onTap: onTap,
@@ -330,13 +322,7 @@ class _SettingsModalState extends State<SettingsModal> {
           ),
           child: Column(
             children: [
-              if (previewAsset != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: Image.asset(previewAsset, width: 56, height: 28, fit: BoxFit.cover),
-                )
-              else
-                Icon(icon, size: 26),
+              Icon(icon, size: 26),
               const SizedBox(height: 6),
               Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
             ],

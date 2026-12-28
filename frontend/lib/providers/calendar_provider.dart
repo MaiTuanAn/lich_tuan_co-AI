@@ -24,7 +24,6 @@ class CalendarProvider extends ChangeNotifier {
   String _userName = 'Khách';
   String _userEmail = '';
   ThemeMode _themeMode = ThemeMode.light;
-  bool _isChenBackground = false; // nền ảnh Chen (dùng bảng màu tối)
   bool _isChatSidebarOpen = false;
   bool _isLoading = false;
   bool _isAiThinking = false;
@@ -133,7 +132,6 @@ class CalendarProvider extends ChangeNotifier {
   String get userEmail => _userEmail;
   ThemeMode get themeMode => _themeMode;
   bool get isDarkMode => _themeMode == ThemeMode.dark;
-  bool get isChenBackground => _isChenBackground;
   bool get isChatSidebarOpen => _isLoggedIn && _isChatSidebarOpen;
   bool get isLoading => _isLoading;
   bool get isAiThinking => _isAiThinking;
@@ -265,14 +263,6 @@ class CalendarProvider extends ChangeNotifier {
   // --- GIAO DIỆN (THEME & SIDEBAR) ---
   void setThemeMode(ThemeMode mode) {
     _themeMode = mode;
-    _isChenBackground = false;
-    notifyListeners();
-  }
-
-  /// Nền ảnh Chen: giữ bảng màu tối để chữ dễ đọc trên ảnh.
-  void setChenBackground() {
-    _themeMode = ThemeMode.dark;
-    _isChenBackground = true;
     notifyListeners();
   }
 

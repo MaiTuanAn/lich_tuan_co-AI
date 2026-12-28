@@ -222,15 +222,12 @@ class VerticalTaskbar extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<CalendarProvider>();
     final isDark = provider.isDarkMode;
-    final isChen = provider.isChenBackground;
 
     return Container(
       width: 68,
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: BoxDecoration(
-        color: isChen
-            ? Colors.black.withValues(alpha: 0.5)
-            : (isDark
+        color: (isDark
                   ? const Color(0xFF0F172A)
                   : const Color(0xFFE2E8F0).withValues(alpha: 0.55)),
         border: Border(
