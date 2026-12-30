@@ -6,7 +6,10 @@ const fs=require('node:fs');
  const db=new PGlite({extensions:{btree_gist}});
  await db.exec(`create schema extensions; create schema auth; create role anon; create role authenticated;
  create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb,is_anonymous boolean default false);
- create function auth.uid() returns uuid language sql as $$select current_setting('test.uid',true)::uuid$$;
+ create function auth.uid() returns uuid language sql as $$select coalesce(
+   nullif(current_setting('test.uid',true),''),
+   nullif(current_setting('request.jwt.claim.sub',true),'')
+ )::uuid$$;
  grant usage on schema auth to authenticated; set search_path=public,extensions;
  `);
  for(const dir of ['supabase/migrations','supabase/tests']){

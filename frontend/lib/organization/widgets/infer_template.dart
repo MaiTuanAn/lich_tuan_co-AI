@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../providers/calendar_provider.dart';
 import '../../services/activity_schedule.dart';
 
@@ -11,11 +13,14 @@ import '../services/files.dart';
 import '../services/template_inference.dart';
 import 'forms.dart';
 
-Future<(String, List<Field>)?> inferTemplate(BuildContext c) async {
+Future<(String, List<Field>)?> inferTemplate(
+  BuildContext c, {
+  (String, Uint8List)? selectedFile,
+}) async {
   final p = c.read<OrganizationProvider>();
   final epoch = p.epoch;
   try {
-    final file = await pick();
+    final file = selectedFile ?? await pick();
     if (file == null || !c.mounted || epoch != p.epoch) return null;
     final allowed = c.read<CalendarProvider>().allowAi;
     var ai = allowed;
@@ -49,8 +54,7 @@ Future<(String, List<Field>)?> inferTemplate(BuildContext c) async {
       (_, set) => [
         Text('${file.$1} · $sheet'),
         choice(l('Dòng Excel', 'Excel row'), '$header', {
-          for (final e in rows.entries)
-            '${e.key}': '${e.key} · ${e.value.values.join(" | ")}',
+          for (final e in rows.entries) '${e.key}': '${e.key}',
         }, (s) => set(() => header = int.parse(s!))),
         Text(rows[header]!.values.join(' · ')),
         if (allowed)

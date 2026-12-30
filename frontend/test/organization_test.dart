@@ -56,6 +56,21 @@ void main() {
     expect(sheet.start, start);
     final rows = sheet.rows(start, dir);
     expect(rows.length, 25);
+    final target = DateTime.utc(2026, 12, 28);
+    final copied = sheet.rows(target, dir, copyWeek: true);
+    expect(copied.length, rows.length);
+    expect(copied.expand((r) => errors(r, inferred, target)), isEmpty);
+    for (final (i, row) in rows.indexed) {
+      final day = DateTime.parse(row['event_date']).weekday;
+      expect(copied[i], {
+        ...row,
+        'event_date': iso(target.add(Duration(days: day - 1))),
+      });
+      expect(
+        inferred.map((f) => f.json()).toString(),
+        isNot(contains(row['content'])),
+      );
+    }
     expect(rows.expand((r) => errors(r, fs, start)), isEmpty);
     Data at(int i) => rows.firstWhere((r) => r['source'] == i);
     expect(at(25)['session'], 'T');

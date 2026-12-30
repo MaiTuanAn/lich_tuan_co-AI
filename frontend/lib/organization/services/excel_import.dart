@@ -186,10 +186,20 @@ class Sheet {
         return iso(d);
       }
     }
+    if (m[3] != null) {
+      final d = DateTime.utc(
+        int.parse(m[3]!),
+        int.parse(m[2]!),
+        int.parse(m[1]!),
+      );
+      if (d.month == int.parse(m[2]!) && d.day == int.parse(m[1]!)) {
+        return iso(d);
+      }
+    }
     return s;
   }
 
-  Rows rows(DateTime target, Directory dir) {
+  Rows rows(DateTime target, Directory dir, {bool copyWeek = false}) {
     final out = <Data>[];
     for (final entry in cells.entries.where((e) => e.key > header)) {
       final raw = entry.value;
@@ -257,6 +267,27 @@ class Sheet {
       r['alerts'] = alerts;
       out.add(r);
     }
+    if (copyWeek) shiftWeek(out, target, start: start);
     return out;
   }
+}
+
+DateTime? shiftWeek(Rows out, DateTime target, {DateTime? start}) {
+  final dates = <Data, DateTime>{};
+  for (final row in out) {
+    final value = row['event_date'];
+    if (value is! String) continue;
+    final d = DateTime.tryParse(value);
+    if (d != null && iso(d) == value) dates[row] = d;
+  }
+  final weeks = dates.values.map(monday).toSet();
+  final source = start ?? (weeks.length == 1 ? weeks.single : null);
+  for (final entry in dates.entries) {
+    if (monday(entry.value) == source) {
+      entry.key['event_date'] = iso(
+        target.add(Duration(days: entry.value.weekday - 1)),
+      );
+    }
+  }
+  return source;
 }

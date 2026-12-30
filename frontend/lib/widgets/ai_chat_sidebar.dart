@@ -5,8 +5,12 @@ import 'dart:typed_data';
 import '../organization/models/calendar.dart';
 import '../organization/providers/organization_provider.dart';
 import '../organization/services/files.dart';
+import '../organization/services/excel_import.dart';
 import '../organization/services/repository.dart';
 import '../organization/widgets/forms.dart';
+import '../organization/widgets/designer.dart';
+import '../organization/widgets/infer_template.dart';
+import '../organization/widgets/excel.dart';
 import '../services/week_planner.dart';
 import '../services/activity_schedule.dart';
 
@@ -110,6 +114,45 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
       if (org != null &&
           file != null &&
           file.$1.toLowerCase().endsWith('.xlsx')) {
+        final epoch = org.epoch;
+        final mode = await showDialog<String>(
+          context: context,
+          useRootNavigator: false,
+          builder: (ctx) => SimpleDialog(
+            title: Text(file.$1),
+            children: [
+              for (final option in {
+                'template': l(
+                  'Tạo mẫu trống, chỉ lấy cột',
+                  'Blank template, columns only',
+                ),
+                if (org.template != null)
+                  'copy': l(
+                    'Nhập hoặc sao chép lịch đã có',
+                    'Import or copy an existing schedule',
+                  ),
+                'plan': l('Xếp lịch mới từ dữ liệu', 'Plan a new schedule'),
+              }.entries)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(ctx, option.key),
+                  child: Text(option.value),
+                ),
+            ],
+          ),
+        );
+        if (mode != 'plan') messages.remove(request);
+        if (!mounted || mode == null || org.epoch != epoch) return;
+        if (mode == 'template') {
+          final inferred = await inferTemplate(context, selectedFile: file);
+          if (mounted && inferred != null && org.epoch == epoch) {
+            await designer(context, inferred: inferred);
+          }
+          return;
+        }
+        if (mode == 'copy') {
+          await importFile(context, selectedFile: file);
+          return;
+        }
         final schedule = scheduleWorkbook(
           file.$2,
           start,
@@ -181,6 +224,8 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
       });
       if (!mounted || !messages.contains(request)) return;
       final rows = Rows.from(data['rows']);
+      final fromFile = org != null && file != null;
+      final sourceWeek = fromFile ? shiftWeek(rows, start) : null;
       final problem = planError(
         rows,
         start,
@@ -202,10 +247,13 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
         'week': iso(start),
         'text': [
           data['reply'],
+          if (sourceWeek != null && sourceWeek != start)
+            'Đã chuyển gợi ý từ tuần ${iso(sourceWeek)} sang tuần ${iso(start)}, giữ nguyên thứ và giờ. Chưa lưu.',
           ...detail,
           if (problem != null) '⚠ $problem',
         ].join('\n\n'),
-        if (rows.isNotEmpty && problem == null) 'plan': rows,
+        if (rows.isNotEmpty && (problem == null || fromFile)) 'plan': rows,
+        if (fromFile) 'planFile': file.$1,
       });
       _controller.clear();
       attachment = null;
@@ -234,6 +282,36 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
       return;
     }
     final schedule = message['activitySchedule'];
+    final epoch = org?.epoch;
+    final rows = message['plan'] as Rows;
+    if (org != null && message['planFile'] != null) {
+      final preview = <Data>[
+        for (final (i, row) in rows.indexed)
+          {
+            for (final f in org.template!.fields) f.key: row[f.key],
+            'source': i + 1,
+            'raw': row,
+            'alerts': <String>[],
+          },
+      ];
+      if (await reviewImport(context, preview, message['planFile'])) {
+        message.remove('plan');
+        refresh();
+      }
+      return;
+    }
+    if (!await confirm(
+          context,
+          '${org?.org?["name"] ?? "Lịch cá nhân"} · ${weekTitle(start)}\n${iso(start)} – ${iso(start.add(const Duration(days: 6)))}\n${schedule is ActivitySchedule ? "Tạo mẫu và thêm" : "Thêm"} ${rows.length} công việc vào lịch?',
+        ) ||
+        !mounted)
+      return;
+    if (org?.epoch != epoch ||
+        (org?.start ?? monday(provider.focusedDate)) != start ||
+        !(org?.messages ?? provider.chatMessages).contains(message)) {
+      notice(context, 'Lịch đã thay đổi. Hãy kiểm tra lại tuần đang xem.');
+      return;
+    }
     if (schedule is ActivitySchedule && org != null) {
       setState(() => pending = true);
       try {
@@ -265,7 +343,6 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
       }
       return;
     }
-    final rows = message['plan'] as Rows;
     final problem = planError(
       rows,
       start,
@@ -456,7 +533,7 @@ class _AiChatSidebarState extends State<AiChatSidebar> {
                         child: Text(
                           msg['activitySchedule'] != null
                               ? 'Lưu mẫu và lịch tuần'
-                              : 'Lưu cả tuần (${msg["plan"].length})',
+                              : 'Đưa vào lịch (${msg["plan"].length})',
                         ),
                       ),
                     for (final s in suggestions)

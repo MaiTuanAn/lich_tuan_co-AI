@@ -26,6 +26,19 @@ class SignedIn extends CalendarProvider {
 
 class WeekNavigationProvider extends OrganizationProvider {
   WeekNavigationProvider() : super(OrganizationRepository());
+  Data? cleared;
+  Data? imported;
+  @override
+  Future<dynamic> write(String op, Data data) async {
+    if (op == 'import') {
+      imported = data;
+      return {'added': 1};
+    }
+    expect(op, 'clear_week');
+    cleared = data;
+    return 2;
+  }
+
   @override
   Future<void> load({String? select, DateTime? date}) async {
     start = date!;
@@ -35,6 +48,51 @@ class WeekNavigationProvider extends OrganizationProvider {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  testWidgets('Chat attachment waits for explicit confirmation before import', (
+    tester,
+  ) async {
+    final work = WeekNavigationProvider()
+      ..org = {'id': 'a', 'name': 'Demo'}
+      ..start = DateTime.utc(2026, 12, 28)
+      ..template = Template({'id': 't'}, preset(0));
+    work.messages.add({
+      'isUser': false,
+      'text': 'Đề xuất',
+      'week': iso(work.start),
+      'planFile': 'week.xlsx',
+      'plan': <Data>[
+        {
+          'event_date': iso(work.start),
+          'start_time': '08:00',
+          'session': 'S',
+          'content': 'Họp',
+        },
+      ],
+    });
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<OrganizationProvider>.value(value: work),
+          ChangeNotifierProvider<CalendarProvider>.value(value: SignedIn()),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: AiChatSidebar(work: work)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Đưa vào lịch (1)'));
+    await tester.pumpAndSettle();
+    for (final action in ['Đóng', 'Đồng ý']) {
+      await tester.tap(find.text('Xác nhận lưu'));
+      await tester.pumpAndSettle();
+      expect(work.imported, isNull);
+      await tester.tap(find.text(action).last);
+      await tester.pumpAndSettle();
+    }
+    expect(work.imported?['start_date'], '2026-12-28');
+    expect(work.imported?['rows'].single['content'], 'Họp');
+  });
   test('Edits replace saved templates and deletion hides older versions', () {
     Template version(int v, String status) =>
         Template({'family_id': 'a', 'version': v, 'status': status}, []);
@@ -93,6 +151,28 @@ void main() {
       expect(work.start, DateTime.utc(2026, 5, 11));
       expect(find.textContaining('Tuần 20/2026'), findsOneWidget);
       expect(find.byKey(ValueKey(work.start)), findsOneWidget);
+      work.week = {'id': 'w'};
+      work.events = [
+        {'id': '1'},
+        {'id': '2'},
+      ];
+      work.query = 'hidden';
+      for (final action in ['Đóng', 'Xóa 2 công việc']) {
+        await tester.tap(find.byType(PopupMenuButton<VoidCallback>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Xóa nội dung cả tuần'));
+        await tester.pumpAndSettle();
+        expect(find.text('2026-05-11 – 2026-05-17'), findsOneWidget);
+        expect(work.cleared, isNull);
+        await tester.tap(find.text(action));
+        await tester.pumpAndSettle();
+      }
+      expect(work.cleared, {
+        'start_date': '2026-05-11',
+        'template_id': 't',
+        'week_id': 'w',
+        'event_ids': ['1', '2'],
+      });
     },
   );
   test('Word attachment preserves activity and time across runs', () {
@@ -252,12 +332,24 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsOneWidget);
+        final startLabel = find.text(l('Bắt đầu *', 'Start *'));
+        final endLabel = find.text(l('Kết thúc', 'End'));
+        expect(tester.getCenter(startLabel).dy, tester.getCenter(endLabel).dy);
+        expect(
+          tester.getCenter(startLabel).dx,
+          lessThan(tester.getCenter(endLabel).dx),
+        );
         await tester.tap(find.text(l('Đóng', 'Close')));
         await tester.pumpAndSettle();
         createTemplate(tester.element(find.byType(WeekView)));
         await tester.pumpAndSettle();
         expect(
-          find.text(l('Đọc mẫu từ file Excel', 'Read template from Excel')),
+          find.text(
+            l(
+              'Tạo mẫu trống từ Excel (chỉ lấy cột)',
+              'Create blank template from Excel (columns only)',
+            ),
+          ),
           findsOneWidget,
         );
         await tester.tap(find.text(l('Tạo mẫu thủ công', 'Create manually')));

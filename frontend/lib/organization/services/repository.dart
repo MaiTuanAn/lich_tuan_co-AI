@@ -38,8 +38,9 @@ class OrganizationRepository {
     );
   }
 
-  Future<dynamic> write(String? org, String op, Data data) =>
-      op == 'activity_schedule'
+  Future<dynamic> write(String? org, String op, Data data) => op == 'clear_week'
+      ? db.rpc('clear_organization_week', params: {'org': org, 'p': data})
+      : op == 'activity_schedule'
       ? db.rpc('org_activity_schedule', params: {'org': org, 'p': data})
       : op == 'template'
       ? db.rpc('org_template', params: {'org': org, 'p': data})

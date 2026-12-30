@@ -151,7 +151,13 @@ Widget choice(
   ),
 );
 Widget dynamicField(Field f, Data row, Directory dir, Refresh set) {
-  final v = row[f.key], title = f.label + (f.required ? ' *' : '');
+  final v = row[f.key];
+  final label = switch (f.key) {
+    'start_time' => l('Bắt đầu', 'Start'),
+    'end_time' => l('Kết thúc', 'End'),
+    _ => f.label,
+  };
+  final title = label + (f.required ? ' *' : '');
   void change(dynamic s) => set(() {
     row[f.key] = s;
   });
@@ -215,6 +221,7 @@ Future<void> editEvent(
   DateTime? day,
 }) async {
   final p = c.read<OrganizationProvider>(), fs = p.template!.fields;
+  final end = fs.where((f) => f.key == 'end_time').firstOrNull;
   final r = <String, dynamic>{
     if (preview == null) 'event_date': iso(day ?? p.start),
     if (day != null && !day.isUtc)
@@ -228,7 +235,16 @@ Future<void> editEvent(
     l('Công việc', 'Event'),
     (ctx, set) => [
       for (final f in fs)
-        if (f.visible || f.fixed) dynamicField(f, r, p.directory, set),
+        if (f.key == 'start_time' && end != null)
+          Row(
+            children: [
+              Expanded(child: dynamicField(f, r, p.directory, set)),
+              const SizedBox(width: 12),
+              Expanded(child: dynamicField(end, r, p.directory, set)),
+            ],
+          )
+        else if (f.key != 'end_time' && (f.visible || f.fixed))
+          dynamicField(f, r, p.directory, set),
       for (final w in p.directory.warnings(r, fs, p.events)) Text('⚠ $w'),
       if (event != null)
         TextButton.icon(
@@ -263,6 +279,44 @@ Future<void> editEvent(
         'confirmed': alerts.isNotEmpty,
         'rows': [encodeRow(r, fs)],
       });
+    },
+  );
+}
+
+Future<void> clearWeek(BuildContext context) async {
+  final p = context.read<OrganizationProvider>();
+  if (p.week == null || p.events.isEmpty || p.busy) return;
+  final epoch = p.epoch;
+  final start = p.start;
+  final ids = [for (final event in p.events) event['id']];
+  final data = {...p.target, 'week_id': p.week!['id'], 'event_ids': ids};
+  await panel(
+    context,
+    l('Xóa nội dung cả tuần?', 'Clear all events this week?'),
+    (_, _) => [
+      Text('${p.org?['name']} · ${weekTitle(start)}'),
+      Text('${iso(start)} – ${iso(start.add(const Duration(days: 6)))}'),
+      Text(
+        l(
+          'Xóa vĩnh viễn ${ids.length} công việc, kể cả các mục đang bị bộ lọc ẩn. Mẫu lịch, thông tin tuần và các tuần khác vẫn được giữ nguyên.',
+          'Permanently delete all ${ids.length} events, including filtered events. The template, week details and other weeks will be kept.',
+        ),
+      ),
+    ],
+    destructive: true,
+    action: l('Xóa ${ids.length} công việc', 'Delete ${ids.length} events'),
+    save: (_) async {
+      try {
+        if (epoch != p.epoch || start != p.start) {
+          throw StateError('Week changed');
+        }
+        await p.write('clear_week', data);
+      } catch (_) {
+        throw l(
+          'Chưa xác nhận được kết quả xóa. Hãy tải lại tuần để kiểm tra.',
+          'Could not confirm deletion. Reload the week to check.',
+        );
+      }
     },
   );
 }

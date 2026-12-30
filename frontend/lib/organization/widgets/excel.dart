@@ -1,4 +1,5 @@
 import '../../providers/calendar_provider.dart';
+import '../../services/week_planner.dart';
 
 import 'package:flutter/material.dart';
 
@@ -60,11 +61,29 @@ Future<void> importFile(
     }
     final fs = p.template!.fields;
     final sheet = book.sheet(name, fs);
-    if (sheet.start != null && sheet.start != p.start && selectedFile == null) {
-      final move = await confirm(
-        c,
-        '${p.org!["name"]} · ${l("Chuyển tới tuần trong tệp để xem trước?", "Open the file week for preview?")} ${iso(sheet.start!)}',
+    if (sheet.start != null && sheet.start != p.start) {
+      final move = await showDialog<bool>(
+        context: c,
+        useRootNavigator: false,
+        builder: (ctx) => SimpleDialog(
+          title: Text(l('Chọn tuần nhập lịch', 'Choose destination week')),
+          children: [
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(
+                '${l("Sao chép vào tuần đang xem", "Copy to selected week")} · ${iso(p.start)}',
+              ),
+            ),
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(
+                '${l("Mở tuần gốc", "Open source week")} · ${iso(sheet.start!)}',
+              ),
+            ),
+          ],
+        ),
       );
+      if (move == null) return;
       if (!c.mounted || token != p.epoch) return;
       if (move) {
         final original = p.id;
@@ -83,11 +102,30 @@ Future<void> importFile(
       }
     }
     final dest = '${p.org!['name']} · ${weekTitle(p.start)} · ${iso(p.start)}';
+    var copyWeek = sheet.start != null && sheet.start != p.start;
     final ok = await panel(
       c,
       l('Ánh xạ Excel', 'Map columns'),
       (ctx, set) => [
         Text('${file.$1} · $name\n→ $dest'),
+        if (sheet.start == null)
+          CheckboxListTile(
+            value: copyWeek,
+            onChanged: (v) => set(() => copyWeek = v!),
+            title: Text(
+              l(
+                'Chuyển lịch một tuần sang tuần đang xem, giữ nguyên thứ và giờ',
+                'Copy a single week, preserving weekdays and times',
+              ),
+            ),
+          )
+        else if (copyWeek)
+          Text(
+            l(
+              'Giữ nguyên thứ và giờ, đổi ngày theo tuần đang xem.',
+              'Keep weekdays and times, shift dates to the selected week.',
+            ),
+          ),
         if (sheet.org.isNotEmpty && sheet.org != p.org!['name'] ||
             sheet.start != null && sheet.start != p.start)
           Text(
@@ -139,188 +177,210 @@ Future<void> importFile(
       },
     );
     if (!ok || !c.mounted || token != p.epoch) return;
-    final rows = sheet.rows(p.start, p.directory);
-    if (rows.isEmpty || rows.length > 1000) {
-      throw FormatException(l('Cần 1–1000 dòng', 'Expected 1–1000 rows'));
-    }
-    final selected = rows.toSet();
-    final messenger = ScaffoldMessenger.of(c);
-    List<String> issues(Data r) => errors(r, fs, p.start);
-    final existing = p.events.map((r) => fingerprint(r, fs)).toSet();
-    await panel(
-      c,
-      l('Duyệt dữ liệu', 'Review import'),
-      (ctx, set) {
-        final seen = {...existing};
-        final dup = {
-          for (final r in rows)
-            if (!seen.add(fingerprint(r, fs))) r,
-        };
-        final bad = rows.where((r) => issues(r).isNotEmpty).length;
-        final peers = [...p.events, ...selected];
-        return [
-          Text(
-            '${file.$1} → $dest\n${l("Hợp lệ", "Valid")} ${rows.length - bad} · ${l("Cần sửa", "Invalid")} $bad · ${l("Nghi trùng", "Duplicates")} ${dup.length} · ${l("Bỏ qua", "Skipped")} ${rows.length - selected.length}',
-          ),
-          SizedBox(
-            height: 340,
-            child: ListView.builder(
-              itemCount: rows.length,
-              itemBuilder: (_, i) {
-                final r = rows[i];
-                final alerts = [
-                  ...issues(r),
-                  ...r['alerts'],
-                  ...p.directory.warnings(r, fs, peers),
-                  if (dup.contains(r)) l('Nghi trùng', 'Duplicate'),
-                ];
-                return Card(
-                  child: Column(
-                    children: [
-                      CheckboxListTile(
-                        value: selected.contains(r),
-                        onChanged: (v) => set(() {
-                          if (v == true) {
-                            selected.add(r);
-                          } else {
-                            selected.remove(r);
-                          }
-                        }),
-                        title: Text(
-                          '#${r['source']} · ${r['event_date'] ?? '?'} · ${r['start_time'] ?? '?'} – ${r['end_time'] ?? ''}\n${r['content'] ?? ''}',
-                        ),
-                        subtitle: alerts.isEmpty
-                            ? null
-                            : Text('⚠ ${alerts.join(' · ')}'),
-                      ),
-                      ExpansionTile(
-                        title: Text(l('Dữ liệu gốc', 'Source')),
-                        children: [
-                          SelectableText('${r['raw']}'),
-                          for (final f in fs)
-                            Text('${f.label}: ${p.directory.display(f, r)}'),
-                        ],
-                      ),
-                      Wrap(
-                        children: [
-                          TextButton(
-                            onPressed: () async {
-                              await editEvent(ctx, preview: r);
-                              if (ctx.mounted) set(() {});
-                            },
-                            child: Text(l('Sửa', 'Edit')),
-                          ),
-                          if (alerts.isNotEmpty &&
-                              ctx.read<CalendarProvider>().allowAi)
-                            TextButton(
-                              onPressed: () async {
-                                try {
-                                  final response = await p.ask(
-                                    'ai-import-excel',
-                                    {
-                                      'rows': [
-                                        {
-                                          'source': r['source'],
-                                          'cells': {
-                                            for (final e
-                                                in sheet.mapping.entries)
-                                              if (fs
-                                                          .firstWhere(
-                                                            (f) =>
-                                                                f.key ==
-                                                                e.value,
-                                                          )
-                                                          .error(r[e.value]) !=
-                                                      null ||
-                                                  blank(r[e.value]))
-                                                e.value: r['raw'][e.key],
-                                          },
-                                        },
-                                      ],
-                                    },
-                                  );
-                                  if (ctx.mounted && response != null) {
-                                    final suggestion = response['rows'][0];
-                                    if (await confirm(ctx, '$suggestion') &&
-                                        ctx.mounted) {
-                                      set(() {
-                                        for (final f in fs) {
-                                          if (suggestion['values']?[f.key] !=
-                                              null) {
-                                            r[f.key] =
-                                                suggestion['values'][f.key];
-                                          }
-                                        }
-                                      });
-                                    }
-                                  }
-                                } catch (e) {
-                                  if (ctx.mounted) {
-                                    notice(
-                                      ctx,
-                                      l('AI không khả dụng', 'AI unavailable'),
-                                    );
-                                  }
-                                }
-                              },
-                              child: const Text('AI'),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ];
-      },
-      width: 900,
-      action: l('Xác nhận lưu', 'Confirm import'),
-      save: (ctx) async {
-        if (selected.isEmpty || selected.any((r) => issues(r).isNotEmpty)) {
-          throw l('Sửa hoặc bỏ chọn dòng lỗi', 'Fix or deselect invalid rows');
-        }
-        final warnings = selected
-            .expand(
-              (r) => [
-                ...r['alerts'],
-                ...p.directory.warnings(r, fs, [...selected, ...p.events]),
-              ],
-            )
-            .toSet();
-        if (!await confirm(
-              ctx,
-              '${sheet.org} ${sheet.start == null ? '' : iso(sheet.start!)} → $dest\n${selected.length} ${l("dòng", "rows")}\n${warnings.join('\n')}',
-            ) ||
-            !ctx.mounted) {
-          throw l('Chưa xác nhận', 'Not confirmed');
-        }
-        final result = await p.write('import', {
-          ...p.target,
-          'issued_place': sheet.place,
-          'issued_on': sheet.issued.isEmpty ? null : sheet.issued,
-          'next_week_notes': sheet.notes,
-          'confirmed': warnings.isNotEmpty,
-          'rows': [
-            for (final r in rows)
-              if (selected.contains(r)) encodeRow(r, fs),
-          ],
-        });
-        if (messenger.mounted) {
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text(
-                '${l("Đã thêm", "Added")} ${result['added']} · ${l("Bỏ qua", "Skipped")} ${rows.length - result['added']}',
-              ),
-            ),
-          );
-        }
-      },
-    );
+    final rows = sheet.rows(p.start, p.directory, copyWeek: copyWeek);
+    await reviewImport(c, rows, file.$1, sheet: sheet);
   } catch (e) {
     if (c.mounted) {
       notice(c, '${l("Không đọc được tệp", "Cannot read file")} · $e');
     }
   }
+}
+
+Future<bool> reviewImport(
+  BuildContext c,
+  Rows rows,
+  String source, {
+  Sheet? sheet,
+}) async {
+  final p = c.read<OrganizationProvider>();
+  final token = p.epoch;
+  final fs = p.template!.fields;
+  final dest = '${p.org!['name']} · ${weekTitle(p.start)} · ${iso(p.start)}';
+  if (rows.isEmpty || rows.length > 1000) {
+    throw FormatException(l('Cần 1–1000 dòng', 'Expected 1–1000 rows'));
+  }
+  final selected = rows.toSet();
+  final messenger = ScaffoldMessenger.of(c);
+  List<String> issues(Data r) => errors(r, fs, p.start);
+  final existing = p.events.map((r) => fingerprint(r, fs)).toSet();
+  return panel(
+    c,
+    l('Duyệt dữ liệu', 'Review import'),
+    (ctx, set) {
+      final seen = {...existing};
+      final dup = {
+        for (final r in rows)
+          if (!seen.add(fingerprint(r, fs))) r,
+      };
+      final bad = rows.where((r) => issues(r).isNotEmpty).length;
+      final peers = [...p.events, ...selected];
+      return [
+        Text(
+          '$source → $dest\n${l("Hợp lệ", "Valid")} ${rows.length - bad} · ${l("Cần sửa", "Invalid")} $bad · ${l("Nghi trùng", "Duplicates")} ${dup.length} · ${l("Bỏ qua", "Skipped")} ${rows.length - selected.length}',
+        ),
+        SizedBox(
+          height: 340,
+          child: ListView.builder(
+            itemCount: rows.length,
+            itemBuilder: (_, i) {
+              final r = rows[i];
+              final alerts = [
+                ...issues(r),
+                ...r['alerts'],
+                ...p.directory.warnings(r, fs, peers),
+                if (dup.contains(r)) l('Nghi trùng', 'Duplicate'),
+              ];
+              return Card(
+                child: Column(
+                  children: [
+                    CheckboxListTile(
+                      value: selected.contains(r),
+                      onChanged: (v) => set(() {
+                        if (v == true) {
+                          selected.add(r);
+                        } else {
+                          selected.remove(r);
+                        }
+                      }),
+                      title: Text(
+                        '#${r['source']} · ${r['event_date'] ?? '?'} · ${r['start_time'] ?? '?'} – ${r['end_time'] ?? ''}\n${r['content'] ?? ''}',
+                      ),
+                      subtitle: alerts.isEmpty
+                          ? null
+                          : Text('⚠ ${alerts.join(' · ')}'),
+                    ),
+                    ExpansionTile(
+                      title: Text(l('Dữ liệu gốc', 'Source')),
+                      children: [
+                        SelectableText('${r['raw']}'),
+                        for (final f in fs)
+                          Text('${f.label}: ${p.directory.display(f, r)}'),
+                      ],
+                    ),
+                    Wrap(
+                      children: [
+                        TextButton(
+                          onPressed: () async {
+                            await editEvent(ctx, preview: r);
+                            if (ctx.mounted) set(() {});
+                          },
+                          child: Text(l('Sửa', 'Edit')),
+                        ),
+                        if (sheet != null &&
+                            alerts.isNotEmpty &&
+                            ctx.read<CalendarProvider>().allowAi)
+                          TextButton(
+                            onPressed: () async {
+                              try {
+                                final response = await p.ask(
+                                  'ai-import-excel',
+                                  {
+                                    'rows': [
+                                      {
+                                        'source': r['source'],
+                                        'cells': {
+                                          for (final e in sheet.mapping.entries)
+                                            if (fs
+                                                        .firstWhere(
+                                                          (f) =>
+                                                              f.key == e.value,
+                                                        )
+                                                        .error(r[e.value]) !=
+                                                    null ||
+                                                blank(r[e.value]))
+                                              e.value: r['raw'][e.key],
+                                        },
+                                      },
+                                    ],
+                                  },
+                                );
+                                if (ctx.mounted && response != null) {
+                                  final suggestion = response['rows'][0];
+                                  if (await confirm(ctx, '$suggestion') &&
+                                      ctx.mounted) {
+                                    set(() {
+                                      for (final f in fs) {
+                                        if (suggestion['values']?[f.key] !=
+                                            null) {
+                                          r[f.key] =
+                                              suggestion['values'][f.key];
+                                        }
+                                      }
+                                    });
+                                  }
+                                }
+                              } catch (e) {
+                                if (ctx.mounted) {
+                                  notice(
+                                    ctx,
+                                    l('AI không khả dụng', 'AI unavailable'),
+                                  );
+                                }
+                              }
+                            },
+                            child: const Text('AI'),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
+      ];
+    },
+    width: 900,
+    action: l('Xác nhận lưu', 'Confirm import'),
+    save: (ctx) async {
+      if (selected.isEmpty || selected.any((r) => issues(r).isNotEmpty)) {
+        throw l('Sửa hoặc bỏ chọn dòng lỗi', 'Fix or deselect invalid rows');
+      }
+      final warnings = selected
+          .expand(
+            (r) => [
+              ...r['alerts'],
+              ...p.directory.warnings(r, fs, [...selected, ...p.events]),
+            ],
+          )
+          .toSet();
+      if (sheet == null) {
+        final problem = planError(selected.toList(), p.start, p, []);
+        if (problem != null) warnings.add(problem);
+      }
+      final origin = sheet == null
+          ? source
+          : '${sheet.org} ${sheet.start == null ? '' : iso(sheet.start!)}';
+      if (!await confirm(
+            ctx,
+            '$origin → $dest\n${selected.length} ${l("dòng", "rows")}\n${warnings.join('\n')}',
+          ) ||
+          !ctx.mounted) {
+        throw l('Chưa xác nhận', 'Not confirmed');
+      }
+      if (token != p.epoch) throw l('Tuần đã thay đổi', 'Week changed');
+      final result = await p.write('import', {
+        ...p.target,
+        if (sheet != null) ...{
+          'issued_place': sheet.place,
+          'issued_on': sheet.issued.isEmpty ? null : sheet.issued,
+          'next_week_notes': sheet.notes,
+        },
+        'confirmed': warnings.isNotEmpty,
+        'rows': [
+          for (final r in rows)
+            if (selected.contains(r)) encodeRow(r, fs),
+        ],
+      });
+      if (messenger.mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              '${l("Đã thêm", "Added")} ${result['added']} · ${l("Bỏ qua", "Skipped")} ${rows.length - result['added']}',
+            ),
+          ),
+        );
+      }
+    },
+  );
 }

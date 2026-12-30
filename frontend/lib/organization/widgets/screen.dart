@@ -121,6 +121,12 @@ class OrganizationCalendar extends StatelessWidget {
                                     'Go to week',
                                     () => goToWeek(c, p),
                                   ),
+                                if (p.events.isNotEmpty && p.week != null)
+                                  item(
+                                    'Xóa nội dung cả tuần',
+                                    'Clear all events this week',
+                                    () => clearWeek(c),
+                                  ),
                                 if (phone) ...[
                                   item(
                                     'Tạo cơ quan',
@@ -188,7 +194,10 @@ class OrganizationCalendar extends StatelessWidget {
                                 FilledButton(
                                   onPressed: () => createTemplate(c),
                                   child: Text(
-                                    l('Tạo mẫu lịch', 'Create calendar template'),
+                                    l(
+                                      'Tạo mẫu lịch',
+                                      'Create calendar template',
+                                    ),
                                   ),
                                 ),
                               TextButton(

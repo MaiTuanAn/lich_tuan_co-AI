@@ -57,9 +57,21 @@ begin
  perform org_template(a,jsonb_build_object('action','archive','id',t));
  assert (select template_id=t from organization_weeks);
  assert (select count(*)=1 from calendar_templates where is_default);
+ select jsonb_build_object('week_id',w.id,'start_date',w.start_date,'template_id',t,
+   'event_ids',jsonb_agg(e.id)) into payload
+   from organization_weeks w join organization_events e on e.week_id=w.id group by w.id;
+ perform org_write(a,'save',jsonb_build_object('start_date','2026-01-05','template_id',v2,
+   'rows',jsonb_build_array(item||'{"event_date":"2026-01-05"}')));
+ begin perform clear_organization_week(a,payload#-'{event_ids,0}'); assert false;
+ exception when raise_exception then assert sqlerrm='Week changed'; end;
+ begin perform clear_organization_week(b,payload); assert false;
+ exception when raise_exception then assert sqlerrm='Week changed'; end;
+ assert (select count(*)=3 from organization_events);
  foreach uid in array array['3','4','5'] loop
   perform set_config('test.uid','00000000-0000-0000-0000-00000000000'||uid,true);
   assert (select count(*) from organization_events)=0;
+  begin perform clear_organization_week(a,payload); assert false;
+  exception when raise_exception then assert sqlerrm='Forbidden'; end;
   begin perform org_write(a,'import',payload); assert false; exception when raise_exception then assert sqlerrm='Forbidden'; end;
   begin perform org_template(a,'{}'); assert false; exception when raise_exception then assert sqlerrm='Forbidden'; end;
   begin delete from organization_events; assert false; exception when insufficient_privilege then null; end;
@@ -67,5 +79,9 @@ begin
    begin perform org_write(null,'create','{"name":"X"}'); assert false; exception when raise_exception then assert sqlerrm='Forbidden'; end;
   end if;
  end loop;
+ perform set_config('test.uid','00000000-0000-0000-0000-000000000001',true);
+ assert clear_organization_week(a,payload)=2;
+ assert (select count(*)=1 and min(event_date)='2026-01-05' from organization_events);
+ assert exists(select from organization_weeks where template_id=t and start_date='2025-12-29');
 end $$;
 rollback;

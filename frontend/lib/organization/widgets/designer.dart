@@ -133,6 +133,13 @@ Future<void> designer(
         ? l('Tạo mẫu lịch', 'Create calendar template')
         : l('Sửa mẫu lịch', 'Edit calendar template'),
     (ctx, set) => [
+      if (inferred != null)
+        Text(
+          l(
+            'Chỉ lưu cấu trúc cột. Không nhập sự kiện từ tệp.',
+            'Save columns only. No events will be imported.',
+          ),
+        ),
       input(l('Tên mẫu', 'Template name'), name, (v) => name = v),
       SizedBox(
         height: 310,
@@ -224,7 +231,12 @@ Future<void> createTemplate(BuildContext c) async {
       ),
       OutlinedButton.icon(
         icon: const Icon(Icons.table_chart_outlined),
-        label: Text(l('Đọc mẫu từ file Excel', 'Read template from Excel')),
+        label: Text(
+          l(
+            'Tạo mẫu trống từ Excel (chỉ lấy cột)',
+            'Create blank template from Excel (columns only)',
+          ),
+        ),
         onPressed: () async {
           final result = await inferTemplate(ctx);
           if (result != null && ctx.mounted) {
